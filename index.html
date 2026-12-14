@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROT DAILY — Reverse Brain Rot Trivia</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <!-- Tone.js for subtle crisp tactile sound effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            void: '#09090b',
+            surface: '#121216',
+            panel: '#18181f',
+            borderDark: '#272732',
+            limeRot: '#b8ff2c',
+            violetRot: '#8b5cf6',
+            crimsonRot: '#ff2a85',
+            cyanRot: '#00f0ff',
+            goldRot: '#fbbf24',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Animations & Game Card Mechanics */
+    body {
+      background-color: #0b0b10;
+      color: #f4f4f5;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92) translateY(8px); opacity: 0; }
+      70% { transform: scale(1.02) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.25); }
+      50% { box-shadow: 0 0 18px 2px rgba(0, 240, 255, 0.35); }
+    }
+
+    .animate-pop-in {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .animate-shake {
+      animation: shake 0.38s ease-in-out;
+    }
+
+    .ai-verifying-glow {
+      animation: pulseGlow 1.5s infinite ease-in-out;
+    }
+
+    .mythic-shimmer {
+      background: linear-gradient(90deg, rgba(0,240,255,0.12) 0%, rgba(184,255,44,0.22) 50%, rgba(0,240,255,0.12) 100%);
+      background-size: 200% 100%;
+      animation: shimmer 3s infinite linear;
+    }
+
+    /* Custom Scrollbar for Answer Key */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #121216;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #272732;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f4e;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-limeRot selection:text-void">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-void/90 backdrop-blur-md border-b border-borderDark">
+    <div class="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-limeRot to-violetRot flex items-center justify-center shadow-lg shadow-limeRot/10">
+          <svg class="w-5 h-5 text-void" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-black tracking-tight text-lg sm:text-xl text-white leading-none">ROT DAILY</h1>
+            <span id="mode-badge" class="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-limeRot/15 text-limeRot border border-limeRot/30">DAILY</span>
+          </div>
+          <p class="text-[11px] text-zinc-400 font-medium">Low score wins • Reverse Brain Rot</p>
+        </div>
+      </div>
+
+      <!-- Action Icons -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-sound" title="Toggle Sound" class="p-2.5 rounded-xl bg-surface hover:bg-panel border border-borderDark text-zinc-300 hover:text-white transition active:scale-95">
+          <svg id="icon-sound-on" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="icon-sound-off" class="w-4 h-4 hidden text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+        </button>
+
+        <button id="btn-archive" title="Prompt Archive" class="p-2.5 rounded-xl bg-surface hover:bg-panel border border-borderDark text-zinc-300 hover:text-white transition active:scale-95 flex items-center gap-1.5 text-xs font-semibold">
+          <svg class="w-4 h-4 text-violetRot" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+          <span class="hidden sm:inline">Prompts</span>
+        </button>
+
+        <button id="btn-stats" title="Statistics" class="p-2.5 rounded-xl bg-surface hover:bg-panel border border-borderDark text-zinc-300 hover:text-white transition active:scale-95">
+          <svg class="w-4 h-4 text-limeRot" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </button>
+
+        <button id="btn-help" title="How to Play" class="p-2.5 rounded-xl bg-surface hover:bg-panel border border-borderDark text-zinc-300 hover:text-white transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Game Container -->
+  <main class="flex-1 w-full max-w-2xl mx-auto px-4 py-6 flex flex-col gap-5">
+
+    <!-- Prompt Card -->
+    <section class="relative overflow-hidden rounded-2xl bg-surface border border-borderDark p-5 sm:p-6 shadow-xl">
+      <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-violetRot/10 blur-2xl pointer-events-none"></div>
+      <div class="absolute -left-12 -bottom-12 w-40 h-40 rounded-full bg-limeRot/10 blur-2xl pointer-events-none"></div>
+
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span id="prompt-number" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-panel text-zinc-300 border border-borderDark">
+            #001
+          </span>
+          <span id="prompt-category" class="text-xs font-semibold uppercase tracking-wider text-violetRot">
+            GEN ALPHA LEXICON
+          </span>
+        </div>
+        <span id="valid-count-badge" class="text-xs font-mono text-zinc-400">
+          42 valid answers
+        </span>
+      </div>
+
+      <h2 id="prompt-title" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-snug">
+        Name a Gen Alpha / Brain Rot Slang Term
+      </h2>
+      <p id="prompt-subtitle" class="text-xs sm:text-sm text-zinc-400 mt-1.5">
+        Pick 3 valid answers. Obvious normie picks cost up to 45 pts. Deep-cut lore costs as little as 1 pt. Invalid guesses cost 100 pts!
+      </p>
+
+      <!-- Live Score & Rarity Legend Bar -->
+      <div class="mt-5 pt-4 border-t border-borderDark/80 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs uppercase font-bold tracking-wider text-zinc-500">Current Score:</span>
+          <span id="live-score" class="font-mono text-lg font-extrabold text-limeRot">0</span>
+          <span class="text-xs text-zinc-500">pts (lower is better)</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+          <span class="inline-flex items-center gap-1 text-cyanRot" title="AI Verified Deep Cut">🤖 AI 1-4</span>
+          <span class="inline-flex items-center gap-1 text-sky-400" title="1-3%: Mythic Deep Cut">💎 1-3</span>
+          <span class="inline-flex items-center gap-1 text-emerald-400" title="4-10%: Rare Lore">🟢 4-10</span>
+          <span class="inline-flex items-center gap-1 text-amber-400" title="11-25%: Common">🟡 11-25</span>
+          <span class="inline-flex items-center gap-1 text-crimsonRot" title="26%+: Normie">🔴 26+</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Guess Slots -->
+    <section aria-label="Your 3 Answers" class="flex flex-col gap-3" id="slots-container">
+      <!-- Slot 1 -->
+      <div id="slot-0" class="rounded-2xl bg-surface border border-borderDark p-4 transition-all duration-300 flex items-center justify-between min-h-[72px]">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-lg bg-panel border border-borderDark flex items-center justify-center font-mono text-xs font-bold text-zinc-400">1</span>
+          <span class="text-sm text-zinc-500 font-medium">Awaiting first answer...</span>
+        </div>
+        <span class="font-mono text-xs text-zinc-600">— PTS</span>
+      </div>
+
+      <!-- Slot 2 -->
+      <div id="slot-1" class="rounded-2xl bg-surface border border-borderDark p-4 transition-all duration-300 flex items-center justify-between min-h-[72px]">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-lg bg-panel border border-borderDark flex items-center justify-center font-mono text-xs font-bold text-zinc-400">2</span>
+          <span class="text-sm text-zinc-500 font-medium">Awaiting second answer...</span>
+        </div>
+        <span class="font-mono text-xs text-zinc-600">— PTS</span>
+      </div>
+
+      <!-- Slot 3 -->
+      <div id="slot-2" class="rounded-2xl bg-surface border border-borderDark p-4 transition-all duration-300 flex items-center justify-between min-h-[72px]">
+        <div class="flex items-center gap-3">
+          <span class="w-7 h-7 rounded-lg bg-panel border border-borderDark flex items-center justify-center font-mono text-xs font-bold text-zinc-400">3</span>
+          <span class="text-sm text-zinc-500 font-medium">Awaiting third answer...</span>
+        </div>
+        <span class="font-mono text-xs text-zinc-600">— PTS</span>
+      </div>
+    </section>
+
+    <!-- Input Box (Hidden when round completes) -->
+    <section id="input-section" class="mt-1">
+      <form id="guess-form" class="relative flex flex-col sm:flex-row gap-2.5" autocomplete="off">
+        <div class="relative flex-1">
+          <input
+            type="text"
+            id="guess-input"
+            placeholder="Type an obscure valid answer..."
+            maxlength="60"
+            class="w-full h-13 px-4 py-3.5 rounded-2xl bg-panel border-2 border-borderDark focus:border-limeRot focus:outline-none text-white placeholder-zinc-500 font-medium text-base transition"
+          />
+          <span id="guess-counter" class="absolute right-3.5 top-1/2 -translate-y-1/2 font-mono text-xs font-bold px-2 py-0.5 rounded bg-surface text-zinc-400 border border-borderDark">
+            1 / 3
+          </span>
+        </div>
+        <button
+          type="submit"
+          id="submit-btn"
+          class="h-13 px-6 py-3.5 rounded-2xl bg-limeRot hover:bg-lime-300 active:scale-[0.98] text-void font-extrabold text-sm sm:text-base tracking-wide transition shadow-lg shadow-limeRot/15 flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>LOCK IN</span>
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
+        </button>
+      </form>
+      <div class="flex items-center justify-between mt-2.5 px-1">
+        <p class="text-xs text-zinc-500 flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full bg-cyanRot"></span>
+          <span>Unlisted lore is checked live by the <strong>AI Lore Judge</strong>.</span>
+        </p>
+        <button id="btn-give-up" type="button" class="text-xs text-zinc-500 hover:text-crimsonRot underline underline-offset-2 transition cursor-pointer">
+          Forfeit remaining slots
+        </button>
+      </div>
+    </section>
+
+    <!-- Post-Round Results & Answer Key (Shown after 3 guesses) -->
+    <section id="results-section" class="hidden flex-col gap-5 animate-pop-in">
+      <!-- Summary Rank Card -->
+      <div class="rounded-2xl bg-gradient-to-b from-panel to-surface border border-borderDark p-6 text-center shadow-2xl relative overflow-hidden">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-void/70 border border-borderDark text-xs font-mono font-bold text-zinc-300 mb-3">
+          <span>FINAL SCORE</span>
+        </div>
+
+        <div class="flex items-baseline justify-center gap-2">
+          <span id="final-score-value" class="font-mono text-5xl sm:text-6xl font-black text-white tracking-tight">24</span>
+          <span class="text-sm font-mono font-bold text-zinc-400">PTS</span>
+        </div>
+
+        <div id="rank-badge" class="mt-3 inline-block px-4 py-1.5 rounded-xl font-extrabold text-sm sm:text-base tracking-wide bg-limeRot/15 text-limeRot border border-limeRot/30">
+          TERMINALLY ONLINE ORACLE
+        </div>
+
+        <p id="rank-description" class="text-xs sm:text-sm text-zinc-400 mt-2 max-w-md mx-auto">
+          Your brain has been completely pickled by short-form algorithmic slop. Respect.
+        </p>
+
+        <!-- Copyable Share Card Box -->
+        <div class="mt-4 max-w-md mx-auto text-left">
+          <div class="flex items-center justify-between mb-1 px-1">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-400">Spoiler-Free Share Card</span>
+            <button id="btn-select-copy" type="button" class="text-[11px] font-mono text-cyanRot hover:underline cursor-pointer">
+              Select &amp; Copy Text
+            </button>
+          </div>
+          <textarea
+            id="share-text-box"
+            readonly
+            rows="5"
+            class="w-full rounded-xl bg-void/90 border border-borderDark focus:border-cyanRot focus:outline-none p-3 font-mono text-xs text-zinc-200 resize-none leading-relaxed select-all"
+          ></textarea>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="btn-share" type="button" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-limeRot hover:bg-lime-300 text-void font-extrabold text-sm flex items-center justify-center gap-2 transition active:scale-95 shadow-lg shadow-limeRot/15 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            <span id="btn-share-label">COPY SCORE GRID</span>
+          </button>
+
+          <button id="btn-next-prompt" type="button" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-panel hover:bg-zinc-800 text-white border border-borderDark font-bold text-sm flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer">
+            <span>PLAY RANDOM PROMPT</span>
+            <svg class="w-4 h-4 text-violetRot" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full Database Answer Key -->
+      <div class="rounded-2xl bg-surface border border-borderDark p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-extrabold text-base text-white">Complete Answer Database</h3>
+            <p class="text-xs text-zinc-400">Sorted from rarest hidden gems (1 pt) to most obvious normie traps</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="sort-rarest" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-limeRot text-void transition">Rarest First</button>
+            <button id="sort-obvious" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-panel text-zinc-400 hover:text-white border border-borderDark transition">Most Obvious</button>
+          </div>
+        </div>
+
+        <div id="answer-key-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[380px] overflow-y-auto pr-1">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Backdrop -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+
+    <!-- How to Play Modal -->
+    <div id="modal-help" class="hidden w-full max-w-md rounded-2xl bg-surface border border-borderDark p-6 shadow-2xl animate-pop-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-black text-white">How to Play ROT DAILY</h3>
+        <button class="modal-close p-1.5 rounded-lg bg-panel text-zinc-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="space-y-3 text-sm text-zinc-300 leading-relaxed">
+        <p><strong>ROT DAILY</strong> is a reverse-scored daily trivia game for internet brain rot. <span class="text-limeRot font-bold">The lowest score wins.</span></p>
+        <ul class="space-y-2.5 text-xs sm:text-sm">
+          <li class="flex items-start gap-2.5">
+            <span class="font-mono font-bold text-limeRot bg-limeRot/10 px-2 py-0.5 rounded">1</span>
+            <span>You get <strong>3 chances</strong> to name valid answers matching today's brain rot category.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="font-mono font-bold text-limeRot bg-limeRot/10 px-2 py-0.5 rounded">2</span>
+            <span>Each valid answer adds its survey popularity % to your score. Obvious picks like <em>"Skibidi"</em> cost <strong>40+ pts</strong>. Deep-cut lore costs as little as <strong>1 pt</strong>.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="font-mono font-bold text-cyanRot bg-cyanRot/10 px-2 py-0.5 rounded">3</span>
+            <span><strong>AI Lore Judge:</strong> If you type an ultra-obscure real meme that isn't in our local list, our AI Judge verifies it live and awards <strong>1–4 pts</strong>! Fake nonsense still gets hit with a <strong class="text-crimsonRot">+100 PT PENALTY</strong>.</span>
+          </li>
+        </ul>
+        <div class="p-3 rounded-xl bg-panel border border-borderDark mt-3">
+          <div class="text-xs font-bold uppercase text-zinc-400 mb-2">Rarity Tiers</div>
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+            <div class="text-cyanRot">🤖 1–4 pts: AI Deep Cut</div>
+            <div class="text-sky-400">💎 1–3 pts: Mythic Lore</div>
+            <div class="text-emerald-400">🟢 4–10 pts: Rare Cut</div>
+            <div class="text-amber-400">🟡 11–25 pts: Common</div>
+            <div class="text-crimsonRot">🔴 26+ pts: Normie Trap</div>
+            <div class="text-rose-400">🟥 100 pts: Invalid/Fake</div>
+          </div>
+        </div>
+      </div>
+      <button class="modal-close mt-5 w-full py-3 rounded-xl bg-limeRot text-void font-extrabold text-sm hover:bg-lime-300 transition">
+        GOT IT, LET'S ROT
+      </button>
+    </div>
+
+    <!-- Prompt Archive Modal -->
+    <div id="modal-archive" class="hidden w-full max-w-lg rounded-2xl bg-surface border border-borderDark p-6 shadow-2xl animate-pop-in">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-lg font-black text-white">Brain Rot Prompt Archive</h3>
+          <p class="text-xs text-zinc-400">Switch between today's Daily challenge or Practice rounds</p>
+        </div>
+        <button class="modal-close p-1.5 rounded-lg bg-panel text-zinc-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div id="archive-list" class="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div id="modal-stats" class="hidden w-full max-w-md rounded-2xl bg-surface border border-borderDark p-6 shadow-2xl animate-pop-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-black text-white">Your Brain Rot Stats</h3>
+        <button class="modal-close p-1.5 rounded-lg bg-panel text-zinc-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center my-4">
+        <div class="p-3 rounded-xl bg-panel border border-borderDark">
+          <div id="stat-played" class="font-mono text-2xl font-black text-white">0</div>
+          <div class="text-[11px] text-zinc-400 mt-0.5">Played</div>
+        </div>
+        <div class="p-3 rounded-xl bg-panel border border-borderDark">
+          <div id="stat-streak" class="font-mono text-2xl font-black text-limeRot">0</div>
+          <div class="text-[11px] text-zinc-400 mt-0.5">Daily Streak</div>
+        </div>
+        <div class="p-3 rounded-xl bg-panel border border-borderDark">
+          <div id="stat-best" class="font-mono text-2xl font-black text-sky-400">—</div>
+          <div class="text-[11px] text-zinc-400 mt-0.5">Best Score</div>
+        </div>
+        <div class="p-3 rounded-xl bg-panel border border-borderDark">
+          <div id="stat-gems" class="font-mono text-2xl font-black text-amber-400">0</div>
+          <div class="text-[11px] text-zinc-400 mt-0.5">💎 Gems</div>
+        </div>
+      </div>
+      <p class="text-xs text-zinc-500 text-center">Lower best scores indicate extreme chronic internet exposure.</p>
+      <button class="modal-close mt-5 w-full py-2.5 rounded-xl bg-panel hover:bg-zinc-800 border border-borderDark text-white font-bold text-sm transition">
+        CLOSE
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Game Logic & Curated Brain Rot Databases -->
+  <script>
+    /**
+     * ============================================================================
+     * CURATED BRAIN ROT PROMPT DATABASES (8 CATEGORIES, 500+ VERIFIED ANSWERS)
+     * Each prompt contains 60-75+ verified entries with survey percentages (1% - 45%)
+     * and comprehensive aliases for forgiving fuzzy matching.
+     * ============================================================================
+     */
+    const PROMPTS = [
+      {
+        id: 1,
+        category: "GEN ALPHA LEXICON",
+        title: "Name a Gen Alpha / Brain Rot Slang Term",
+        subtitle: "Pick 3 authentic brain rot slang terms. Avoid normie traps like 'Skibidi' or 'Rizz'.",
+        answers: [
+          { name: "Skibidi", score: 45, aliases: ["skibidi toilet", "skibidy"] },
+          { name: "Rizz", score: 42, aliases: ["rizzler", "unspoken rizz", "w rizz", "l rizz", "rizzing"] },
+          { name: "Sigma", score: 38, aliases: ["sigma male", "what the sigma", "erm what the sigma"] },
+          { name: "Ohio", score: 34, aliases: ["only in ohio", "ohio final boss", "down in ohio"] },
+          { name: "Gyatt", score: 32, aliases: ["gyat", "gyattt", "gyat damn"] },
+          { name: "Fanum Tax", score: 29, aliases: ["fanum", "fanum taxing"] },
+          { name: "Mewing", score: 27, aliases: ["mew", "bye bye", "mewing streak", "mewed"] },
+          { name: "Aura", score: 25, aliases: ["aura points", "negative aura", "+1000 aura", "-1000 aura", "aura farming"] },
+          { name: "Cap / No Cap", score: 23, aliases: ["cap", "no cap", "capping", "stop the cap"] },
+          { name: "Sus", score: 21, aliases: ["sussy", "sussy baka", "among us sus"] },
+          { name: "Bussin", score: 19, aliases: ["bussin bussin"] },
+          { name: "Bet", score: 18, aliases: [] },
+          { name: "Delulu", score: 16, aliases: ["delusional", "delulu is the solulu"] },
+          { name: "Cook / Let Him Cook", score: 15, aliases: ["cook", "let him cook", "let her cook", "cooking", "cooked"] },
+          { name: "Brainrot", score: 14, aliases: ["brain rot", "rot"] },
+          { name: "Looksmaxxing", score: 13, aliases: ["looksmax", "looksmaxing", "maxxing"] },
+          { name: "Edging / Gooning", score: 12, aliases: ["edging", "edge", "goon", "gooning", "gooncave", "gooner"] },
+          { name: "Alpha", score: 11, aliases: ["alpha male"] },
+          { name: "Beta", score: 10, aliases: ["beta male", "beta cuck"] },
+          { name: "Chad / Gigachad", score: 9, aliases: ["chad", "gigachad", "giga chad"] },
+          { name: "Simp", score: 9, aliases: ["simping"] },
+          { name: "Based", score: 8, aliases: ["based and redpilled"] },
+          { name: "Cringe", score: 8, aliases: ["cringey"] },
+          { name: "Ratio", score: 7, aliases: ["l + ratio", "ratioed"] },
+          { name: "NPC", score: 7, aliases: ["npc behavior", "npc energy"] },
+          { name: "Glazing", score: 6, aliases: ["glaze", "glazer", "donut glaze", "zip it up when youre done"] },
+          { name: "Yapping", score: 6, aliases: ["yap", "yapper", "yappachino", "fluent in yapanese"] },
+          { name: "Mogging", score: 5, aliases: ["mog", "mogged", "mogger", "heightmog"] },
+          { name: "Unc", score: 5, aliases: ["unc status", "uncle"] },
+          { name: "Huzz", score: 4, aliases: ["the huzz", "bruzz", "chuzz", "gruzz"] },
+          { name: "Chopped", score: 4, aliases: ["chopped chin", "am i chopped"] },
+          { name: "Nonchalant", score: 4, aliases: ["nonchalant dreadhead", "nonchalant final boss"] },
+          { name: "Demure", score: 4, aliases: ["very demure", "very mindful"] },
+          { name: "Brat", score: 4, aliases: ["brat summer"] },
+          { name: "Pookie", score: 3, aliases: ["pookie bear", "pookie wookie"] },
+          { name: "Crashout", score: 3, aliases: ["crash out", "crashing out", "valid crashout"] },
+          { name: "Blicky", score: 3, aliases: ["blick"] },
+          { name: "Type Shit", score: 3, aliases: ["type shii", "typeshi"] },
+          { name: "Pmo", score: 3, aliases: ["ts pmo", "piss me off"] },
+          { name: "Icl", score: 3, aliases: ["i cant lie", "ts pmo icl"] },
+          { name: "Sybau", score: 3, aliases: ["shut yo bitch ass up"] },
+          { name: "Motion", score: 3, aliases: ["got motion", "no motion"] },
+          { name: "Zesty", score: 3, aliases: ["zest fest"] },
+          { name: "Finesse", score: 2, aliases: ["finessed"] },
+          { name: "Bop", score: 2, aliases: [] },
+          { name: "Twin", score: 2, aliases: ["locked in twin"] },
+          { name: "Locked In", score: 2, aliases: ["lock in", "dialed in"] },
+          { name: "Tweaking", score: 2, aliases: ["tweak", "tweaker"] },
+          { name: "Mid", score: 2, aliases: [] },
+          { name: "Lowkey / Highkey", score: 2, aliases: ["lowkey", "highkey"] },
+          { name: "Drip", score: 2, aliases: ["drippy"] },
+          { name: "Bussdown", score: 2, aliases: [] },
+          { name: "Gooning", score: 2, aliases: ["goon"] },
+          { name: "Skibidi Rizz", score: 2, aliases: [] },
+          { name: "Womp Womp", score: 2, aliases: ["womp"] },
+          { name: "Touch Grass", score: 2, aliases: [] },
+          { name: "Main Character", score: 2, aliases: ["main character syndrome"] },
+          { name: "Ick", score: 2, aliases: ["the ick"] },
+          { name: "Slay", score: 2, aliases: ["ate", "left no crumbs"] },
+          { name: "Vibe Check", score: 1, aliases: [] },
+          { name: "Cheugy", score: 1, aliases: [] },
+          { name: "Gagged", score: 1, aliases: ["gag"] },
+          { name: "Clock It", score: 1, aliases: ["clocked"] },
+          { name: "Oomf", score: 1, aliases: ["one of my followers"] },
+          { name: "Mutuals", score: 1, aliases: ["moots"] },
+          { name: "Finsta", score: 1, aliases: [] },
+          { name: "Blud", score: 1, aliases: ["lil bro", "bro thinks hes"] },
+          { name: "Lil Bro", score: 1, aliases: ["little bro"] },
+          { name: "Greenfn", score: 1, aliases: ["green fn"] },
+          { name: "Put the Fries in the Bag", score: 1, aliases: ["just put the fries in the bag", "fries in the bag"] },
+          { name: "Those Who Know", score: 1, aliases: ["toes who nose", "dos uno"] },
+          { name: "Balkan Rage", score: 1, aliases: ["balkan stare", "german stare"] },
+          { name: "Jamaican Smile", score: 1, aliases: [] },
+          { name: "Winter Arc", score: 1, aliases: [] }
+        ]
+      },
+      {
+        id: 2,
+        category: "ITALIAN BRAIN ROT LORE",
+        title: "Name an Italian Brain Rot AI Character",
+        subtitle: "Name 3 surreal AI-generated Italian animal/object hybrids from TikTok & Reels.",
+        answers: [
+          { name: "Tralalero Tralala", score: 44, aliases: ["tralalero", "shark with nikes", "nike shark", "tralala", "tralalero tralalá"] },
+          { name: "Bombardiro Crocodilo", score: 41, aliases: ["bombardiro", "bombardino crocodilo", "crocodile plane", "crocodilo"] },
+          { name: "Tung Tung Tung Sahur", score: 38, aliases: ["tung tung sahur", "tung tung", "sahur", "tung tung tung", "tung tung tung tung sahur"] },
+          { name: "Brr Brr Patapim", score: 31, aliases: ["patapim", "brr brr", "br patapim", "brr brr patapin"] },
+          { name: "Lirili Larila", score: 28, aliases: ["lirili", "larila", "cactus elephant", "lirilì larilà"] },
+          { name: "Chimpanzini Bananini", score: 25, aliases: ["chimpanzini", "bananini", "banana monkey"] },
+          { name: "Bombombini Gusini", score: 21, aliases: ["bombombini", "gusini", "goose plane", "bombardino gusini"] },
+          { name: "Cappuccino Assassino", score: 19, aliases: ["cappuccino", "assassino", "ninja coffee", "capuccino assassino"] },
+          { name: "Ballerina Cappuccina", score: 16, aliases: ["ballerina", "cappuccina", "ballerina capuccina"] },
+          { name: "Boneca Ambalabu", score: 14, aliases: ["boneca", "ambalabu", "tire frog"] },
+          { name: "Trippi Troppi", score: 12, aliases: ["trippi", "troppi", "shrimp cat", "tripi tropi"] },
+          { name: "Frigo Camelo", score: 10, aliases: ["frigo", "camelo", "fridge camel"] },
+          { name: "La Vaca Saturno Saturnita", score: 9, aliases: ["la vaca saturno", "saturno saturnita", "saturn cow", "vaca saturno", "la vaca"] },
+          { name: "Trulimero Trulicina", score: 8, aliases: ["trulimero", "trulicina"] },
+          { name: "Girafa Celestre", score: 7, aliases: ["girafa", "celestre", "watermelon giraffe", "giraffa celestre"] },
+          { name: "Bobrito Bandito", score: 6, aliases: ["bobrito", "bandito", "beaver gangster"] },
+          { name: "Ta Ta Ta Ta Sahur", score: 5, aliases: ["ta ta sahur", "teapot sahur", "ta ta ta sahur"] },
+          { name: "U Din Din Din Din Dun", score: 5, aliases: ["u din din dun", "din din dun", "orange bodybuilder", "udin din din dun"] },
+          { name: "Garamaraman", score: 4, aliases: ["garamaraman dan madudungdung", "salt man", "madudungdung"] },
+          { name: "Burbaloni Luliloli", score: 4, aliases: ["burbaloni", "luliloli", "coconut capybara"] },
+          { name: "Glorbo Fruttodrillo", score: 3, aliases: ["glorbo", "fruttodrillo", "watermelon crocodile"] },
+          { name: "Blueberrinni Octopussini", score: 3, aliases: ["blueberrinni", "octopussini", "blueberry octopus"] },
+          { name: "Orangutini Ananasini", score: 3, aliases: ["orangutini", "ananasini", "pineapple orangutan"] },
+          { name: "Cocofanto Elefanto", score: 3, aliases: ["cocofanto", "elefanto", "coconut elephant"] },
+          { name: "Spijuniro Golubiro", score: 2, aliases: ["spijuniro", "golubiro", "spy pigeon"] },
+          { name: "Zibra Zubra Zibralini", score: 2, aliases: ["zibra zubra", "zibralini", "watermelon zebra"] },
+          { name: "Tigrulli Grapefrutunni", score: 2, aliases: ["tigrulli", "grapefrutunni", "grapefruit tiger"] },
+          { name: "Bananita Dolfinita", score: 2, aliases: ["bananita", "dolfinita", "banana dolphin"] },
+          { name: "Pussini Sushini", score: 2, aliases: ["pussini", "sushini", "sushi cat"] },
+          { name: "Frulli Frulla", score: 2, aliases: ["frulli", "frulla", "toucan coffee"] },
+          { name: "Crocodildo Penisini", score: 2, aliases: ["crocodildo"] },
+          { name: "Tralalita Tralala", score: 2, aliases: ["tralalita", "female shark nike"] },
+          { name: "Espresso Signora", score: 2, aliases: ["signora", "espresso"] },
+          { name: "Pot Hotspot", score: 1, aliases: ["hotspot skeleton", "pot hotspot skeleton"] },
+          { name: "Il Cacto Hipopotamo", score: 1, aliases: ["cacto hipopotamo", "cactus hippo"] },
+          { name: "Svinino Bombondino", score: 1, aliases: ["svinino", "bombondino", "pig bomber"] },
+          { name: "Bicus Dicus Bombicus", score: 1, aliases: ["bicus dicus", "bombicus"] },
+          { name: "Tracotucotulu Delapeladustuz", score: 1, aliases: ["tracotucotulu", "delapeladustuz"] },
+          { name: "Ganganzelli Trulala", score: 1, aliases: ["ganganzelli"] },
+          { name: "Raccooni Watermelunni", score: 1, aliases: ["raccooni", "watermelunni"] },
+          { name: "Gorillo Watermellondrillo", score: 1, aliases: ["gorillo", "watermellondrillo"] },
+          { name: "Perochello Lemonchello", score: 1, aliases: ["perochello", "lemonchello"] },
+          { name: "Cacasito Satelito", score: 1, aliases: ["cacasito", "satelito", "mouse satellite"] },
+          { name: "Pandaccini Bananini", score: 1, aliases: ["pandaccini"] },
+          { name: "Tric Trac Baraboom", score: 1, aliases: ["tric trac", "baraboom"] },
+          { name: "Bulliccinni Bananini", score: 1, aliases: ["bulliccinni"] },
+          { name: "Pizzanini", score: 1, aliases: [] },
+          { name: "Brri Brri Bicus Dicus", score: 1, aliases: [] },
+          { name: "Tirilikalika Tirilikalako", score: 1, aliases: ["tirilikalika"] },
+          { name: "Elefanto Cocofanto", score: 1, aliases: [] },
+          { name: "Tigrrullini Watermellini", score: 1, aliases: ["tigrrullini"] },
+          { name: "Kudanile Astroner", score: 1, aliases: ["kudanile"] },
+          { name: "La Esok Sikolah", score: 1, aliases: ["esok sikolah"] },
+          { name: "Anpali Babel", score: 1, aliases: [] },
+          { name: "Chicleteira Bicicleteira", score: 1, aliases: ["chicleteira", "bicicleteira"] },
+          { name: "Los Tralaleritos", score: 1, aliases: ["tralaleritos", "baby sharks nike"] },
+          { name: "Tob Tobi Tob Tob Tobi Tob", score: 1, aliases: ["tob tobi tob"] },
+          { name: "Matteo", score: 1, aliases: ["matteo brainrot"] },
+          { name: "Avocadini Guffo", score: 1, aliases: ["avocadini", "guffo", "avocado owl"] },
+          { name: "Salamino Penguino", score: 1, aliases: ["salamino", "penguino"] }
+        ]
+      },
+      {
+        id: 3,
+        category: "TIKTOK & REELS AUDIO",
+        title: "Name a Viral Brain Rot Sound, Song, or Audio Meme",
+        subtitle: "Name 3 inescapable background tracks, distorted audios, or meme sound effects.",
+        answers: [
+          { name: "Skibidi Dop Dop Yes Yes", score: 43, aliases: ["skibidi song", "dom dom yes yes", "dop dop yes yes"] },
+          { name: "Sticking Out Your Gyatt for the Rizzler", score: 39, aliases: ["gyatt for the rizzler", "rizzler song", "youre so skibidi", "you're so fanum tax"] },
+          { name: "Fe!n (Travis Scott)", score: 35, aliases: ["fein", "fe!n", "fien"] },
+          { name: "Carnival (Kanye / Playboi Carti)", score: 32, aliases: ["carnival", "go go go song", "tik tok rizz party"] },
+          { name: "Never Back Down Never What", score: 28, aliases: ["never back down", "nick eh 30"] },
+          { name: "Metal Pipe Falling", score: 26, aliases: ["metal pipe", "pipe falling", "metal pipe sound"] },
+          { name: "Vine Boom", score: 24, aliases: ["vine boom sound effect", "boom"] },
+          { name: "Smurf Cat (We Live We Love We Lie)", score: 22, aliases: ["we live we love we lie", "smurf cat", "shailushai"] },
+          { name: "Chipi Chipi Chapa Chapa", score: 20, aliases: ["chipi chipi", "chapa chapa", "dubi dubi"] },
+          { name: "Pedro Pedro Pedro (Raccoon)", score: 18, aliases: ["pedro", "pedro raccoon", "pedro pedro"] },
+          { name: "Bombastic Side Eye", score: 17, aliases: ["side eye", "criminal offensive side eye"] },
+          { name: "Erm What the Sigma", score: 15, aliases: ["what the sigma", "squidward sigma"] },
+          { name: "Bing Chilling", score: 14, aliases: ["john cena ice cream", "bing chilling"] },
+          { name: "Cotton Eye Joe (Gegagedigedagedago)", score: 13, aliases: ["gegagedigedagedago", "nugget song", "roblox nugget"] },
+          { name: "Ohio National Anthem (Swag Like Ohio)", score: 11, aliases: ["swag like ohio", "down in ohio"] },
+          { name: "Thick of It (KSI)", score: 10, aliases: ["thick of it", "from the screen to the ring", "ksi song"] },
+          { name: "1 2 Buckle My Shoe", score: 9, aliases: ["buckle my shoe", "1 2 buckle my shoe"] },
+          { name: "Bling-Bang-Bang-Born", score: 8, aliases: ["bling bang bang born", "mashle opening"] },
+          { name: "Freakybob Calling", score: 7, aliases: ["freakbob", "freaky bob", "freakbob is calling"] },
+          { name: "English or Spanish", score: 7, aliases: ["whoever moves first is gay", "english or spanish"] },
+          { name: "My Name Is Edwin (Mimic)", score: 6, aliases: ["edwin", "i made the mimic", "david"] },
+          { name: "Phonk / Brazilian Phonk", score: 6, aliases: ["phonk", "trollface phonk", "mango phonk"] },
+          { name: "Cbat", score: 5, aliases: ["hudson mohawke cbat"] },
+          { name: "Goofy Ahh Uncle Productions", score: 4, aliases: ["goofy ahh", "quandale dingle"] },
+          { name: "Pluh", score: 4, aliases: ["pluh sound"] },
+          { name: "Devious Lick", score: 3, aliases: ["devious licks"] },
+          { name: "Har Har Har Har (Freddy Fazbear)", score: 3, aliases: ["freddy fazbear", "o cholera czy to freddy fazbear", "har har har"] },
+          { name: "Whopper Whopper", score: 3, aliases: ["bk have it your way", "burger king whopper"] },
+          { name: "Monday Left Me Broken", score: 3, aliases: ["monday left me broken cat"] },
+          { name: "Sisyphus (Me and the Birds)", score: 3, aliases: ["sisyphus", "one must imagine sisyphus happy"] },
+          { name: "Garten of Banban Opila Bird", score: 2, aliases: ["opila bird", "garten of banban"] },
+          { name: "Subway Surfers Theme", score: 2, aliases: ["subway surfers"] },
+          { name: "FNAF Ambience / Toreador March", score: 2, aliases: ["fnaf ambience", "toreador march"] },
+          { name: "Among Us Drip", score: 2, aliases: ["among us trap remix"] },
+          { name: "Coems 🤑", score: 2, aliases: ["coems"] },
+          { name: "Aughhh Snoring Sound", score: 2, aliases: ["aughhh", "snoring meme"] },
+          { name: "Goofy Laugh (Hyuck)", score: 2, aliases: ["goofy laugh"] },
+          { name: "Sad Violin / Airhorn", score: 2, aliases: ["sad violin", "mlg airhorn"] },
+          { name: "Emotional Damage", score: 2, aliases: ["steven he emotional damage"] },
+          { name: "Why Are You Running", score: 2, aliases: [] },
+          { name: "Oh No (Capone)", score: 2, aliases: ["oh no oh no oh no no no"] },
+          { name: "Turi Ip Ip Ip", score: 2, aliases: ["turi ip ip"] },
+          { name: "Wenomechainsama", score: 2, aliases: ["when i met you in the summer"] },
+          { name: "Baka Mitai (Dame Da Ne)", score: 2, aliases: ["dame da ne", "baka mitai"] },
+          { name: "Never Gonna Give You Up", score: 2, aliases: ["rickroll", "rick roll"] },
+          { name: "Astronomia (Coffin Dance)", score: 1, aliases: ["coffin dance", "astronomia"] },
+          { name: "Nyan Cat", score: 1, aliases: [] },
+          { name: "Turkish Quandale Dingle", score: 1, aliases: ["turkish dingle"] },
+          { name: "Huh Cat", score: 1, aliases: ["huh? cat"] },
+          { name: "Happy Happy Happy Cat", score: 1, aliases: ["happy cat"] },
+          { name: "Maxwell the Cat Theme", score: 1, aliases: ["maxwell cat", "spinning cat"] },
+          { name: "Oiia Oiia Spinning Cat", score: 1, aliases: ["oiia cat", "uia cat", "oiiaoiia"] },
+          { name: "Chill Guy Theme (Gia Margaret)", score: 1, aliases: ["chill guy song", "just a chill guy"] },
+          { name: "APT (Rosé & Bruno Mars)", score: 1, aliases: ["apt", "apateu"] },
+          { name: "Not Like Us", score: 1, aliases: ["mustard", "they not like us"] },
+          { name: "Million Dollar Baby", score: 1, aliases: ["tommy richman"] },
+          { name: "Get Griddy (Right Foot Creep)", score: 1, aliases: ["right foot creep", "griddy song"] },
+          { name: "Ballin (Mustard / Roddy Ricch)", score: 1, aliases: ["animan studios", "ballin"] },
+          { name: "Tick Tock (Joji)", score: 1, aliases: ["heavy like a brinks truck"] },
+          { name: "Can You Feel My Heart (Gigachad)", score: 1, aliases: ["gigachad theme", "bring me the horizon"] },
+          { name: "Metamorphosis (Interworld)", score: 1, aliases: ["interworld metamorphosis"] },
+          { name: "Memory Reboot", score: 1, aliases: ["narvent memory reboot"] },
+          { name: "Rizz App / Sin City", score: 1, aliases: ["sin city wasnt made for you"] }
+        ]
+      },
+      {
+        id: 4,
+        category: "STREAMER & CREATOR ROT",
+        title: "Name a Viral Brain Rot Streamer, Creator, or Meme Persona",
+        subtitle: "Name 3 streamers, TikTokers, or internet characters synonymous with brain rot.",
+        answers: [
+          { name: "IShowSpeed", score: 44, aliases: ["speed", "ishow speed", "darren watkins"] },
+          { name: "Kai Cenat", score: 41, aliases: ["kai", "cenat"] },
+          { name: "CaseOh", score: 37, aliases: ["case oh", "case"] },
+          { name: "Duke Dennis", score: 32, aliases: ["duke", "the rizzler duke"] },
+          { name: "Adin Ross", score: 29, aliases: ["adin"] },
+          { name: "The Rizzler", score: 27, aliases: ["rizzler", "christian joseph"] },
+          { name: "Costco Guys (AJ & Big Justice)", score: 25, aliases: ["costco guys", "aj and big justice", "big justice", "boom"] },
+          { name: "Baby Gronk", score: 23, aliases: ["gronk"] },
+          { name: "Livvy Dunne", score: 21, aliases: ["livvy", "olivia dunne"] },
+          { name: "Quandale Dingle", score: 19, aliases: ["quandale"] },
+          { name: "John Pork", score: 18, aliases: ["pork"] },
+          { name: "Nick Eh 30", score: 16, aliases: ["nick eh"] },
+          { name: "Jynxzi", score: 14, aliases: ["jynxi", "so we're in copper"] },
+          { name: "Sketch", score: 13, aliases: ["brother eugh", "whats up brother", "what's up brother"] },
+          { name: "Fanum", score: 12, aliases: ["roberto fanum"] },
+          { name: "Agent 00", score: 10, aliases: ["agent"] },
+          { name: "PlaqueBoyMax", score: 9, aliases: ["max", "plaque boy max"] },
+          { name: "Pinkydoll", score: 8, aliases: ["ice cream so good", "npc streamer"] },
+          { name: "MrBeast", score: 8, aliases: ["mr beast", "jimmy donaldson"] },
+          { name: "KSI", score: 7, aliases: ["jj", "lunchly"] },
+          { name: "Logan Paul", score: 6, aliases: ["logan"] },
+          { name: "xQc", score: 6, aliases: ["felix"] },
+          { name: "Jerma985", score: 5, aliases: ["jerma", "sus guy"] },
+          { name: "DaFuq!?Boom!", score: 5, aliases: ["dafuqboom", "skibidi creator"] },
+          { name: "Max Design Pro", score: 4, aliases: ["max design", "twiddlefinger"] },
+          { name: "LankyBox", score: 4, aliases: ["lanky box"] },
+          { name: "KreekCraft", score: 3, aliases: ["kreek"] },
+          { name: "LowTierGod", score: 3, aliases: ["ltg", "dale wilson"] },
+          { name: "Druski", score: 3, aliases: [] },
+          { name: "Ray (rayasianboy)", score: 3, aliases: ["ray", "rayasianboy", "kai's friend ray"] },
+          { name: "Ashton Hall", score: 3, aliases: ["saratoga water", "morning routine guy", "10000 pushups"] },
+          { name: "Chill Guy", score: 3, aliases: ["my new character", "just a chill guy"] },
+          { name: "Turkish Quandale Dingle", score: 2, aliases: [] },
+          { name: "Nikocado Avocado", score: 2, aliases: ["nikocado", "two steps ahead"] },
+          { name: "Haliey Welch (Hawk Tuah Girl)", score: 2, aliases: ["hawk tuah girl", "haliey welch"] },
+          { name: "Rizz Party Kid (Turkish / Blue Tie)", score: 2, aliases: ["blue tie kid", "tiktok rizz party"] },
+          { name: "Garten of Banban Jumbo Josh", score: 2, aliases: ["jumbo josh"] },
+          { name: "Huggy Wuggy", score: 2, aliases: ["poppy playtime"] },
+          { name: "Freddy Fazbear", score: 2, aliases: ["freddy"] },
+          { name: "G-Man (Skibidi)", score: 2, aliases: ["gman toilet"] },
+          { name: "Titan Cameraman", score: 2, aliases: ["cameraman", "speakerman", "tv man"] },
+          { name: "KingCid", score: 1, aliases: ["king cid"] },
+          { name: "N3on", score: 1, aliases: ["neon"] },
+          { name: "Clavicular", score: 1, aliases: ["clav"] },
+          { name: "Jon Zherka", score: 1, aliases: ["zherka"] },
+          { name: "Sneako", score: 1, aliases: [] },
+          { name: "Jack Doherty", score: 1, aliases: [] },
+          { name: "ExtraEmily", score: 1, aliases: ["extra emily"] },
+          { name: "Cinna", score: 1, aliases: [] },
+          { name: "Valkyrae", score: 1, aliases: [] },
+          { name: "Ludwig", score: 1, aliases: [] },
+          { name: "HasanAbi", score: 1, aliases: ["hasan"] },
+          { name: "MoistCr1TiKaL (Penguinz0)", score: 1, aliases: ["penguinz0", "moist critical", "charlie"] },
+          { name: "Flamingo (Albert)", score: 1, aliases: ["flamingo"] },
+          { name: "Kanye West (Ye)", score: 1, aliases: ["kanye", "ye"] },
+          { name: "Playboi Carti", score: 1, aliases: ["carti"] },
+          { name: "Drake", score: 1, aliases: ["drizzy", "brizzy"] },
+          { name: "Diddy", score: 1, aliases: ["baby oil"] },
+          { name: "Tim Cheese", score: 1, aliases: ["john pork lore tim cheese"] },
+          { name: "Simon Claw", score: 1, aliases: [] },
+          { name: "Marvin Beak", score: 1, aliases: [] },
+          { name: "Freakbob", score: 1, aliases: ["freakybob"] }
+        ]
+      },
+      {
+        id: 5,
+        category: "FOOD & OBJECT MEMES",
+        title: "Name a Viral Brain Rot Food, Drink, or Physical Object",
+        subtitle: "Name 3 consumable items or objects immortalized in brain rot history.",
+        answers: [
+          { name: "Grimace Shake", score: 45, aliases: ["grimace", "mcdonalds grimace shake"] },
+          { name: "Prime Hydration", score: 40, aliases: ["prime", "prime drink", "logan paul drink"] },
+          { name: "Lunchly", score: 36, aliases: ["drippy cheese", "moldy lunchly"] },
+          { name: "Double Chunk Chocolate Cookie", score: 33, aliases: ["costco cookie", "chocolate chunk cookie", "double chunk"] },
+          { name: "Chicken Bake", score: 29, aliases: ["costco chicken bake"] },
+          { name: "Feastables", score: 25, aliases: ["mrbeast chocolate", "mr beast bar"] },
+          { name: "Pink Sauce", score: 22, aliases: ["chef pii pink sauce"] },
+          { name: "Dubai Chocolate", score: 20, aliases: ["pistachio chocolate", "knafeh chocolate", "dubai chocolate bar"] },
+          { name: "Stanley Cup", score: 18, aliases: ["stanley", "stanley tumbler"] },
+          { name: "Takis", score: 16, aliases: ["blue takis", "takis fuego"] },
+          { name: "Metal Pipe", score: 14, aliases: ["steel pipe"] },
+          { name: "Crumbl Cookie", score: 12, aliases: ["crumbl", "crumbl cookies"] },
+          { name: "Tanghulu", score: 11, aliases: ["candied fruit"] },
+          { name: "NyQuil Chicken", score: 9, aliases: ["sleepy chicken"] },
+          { name: "Saratoga Spring Water", score: 8, aliases: ["saratoga water", "blue bottle water"] },
+          { name: "Chamoy Pickle", score: 7, aliases: ["pickle kit", "chamoy pickle kit"] },
+          { name: "Galaxy Gas", score: 7, aliases: ["nitrous", "whippets"] },
+          { name: "Skibidi Toilet", score: 6, aliases: ["toilet"] },
+          { name: "Labubu", score: 5, aliases: ["labubu doll", "pop mart labubu"] },
+          { name: "Sonny Angel", score: 5, aliases: ["sonny angels"] },
+          { name: "Still Water", score: 4, aliases: ["those who know still water", "mango still water"] },
+          { name: "Mango", score: 4, aliases: ["mangoes", "mango mango mango"] },
+          { name: "Baja Blast", score: 3, aliases: ["mountain dew baja blast"] },
+          { name: "G Fuel", score: 3, aliases: ["gfuel"] },
+          { name: "Buldak Ramen", score: 3, aliases: ["buldak", "spicy korean noodles", "carbonara buldak"] },
+          { name: "Chopped Cheese", score: 3, aliases: ["the ocky way", "ocky way"] },
+          { name: "Penjamin / Blinker", score: 3, aliases: ["penjamin", "blinkers", "fent cart", "cart"] },
+          { name: "19 Dollar Fortnite Card", score: 3, aliases: ["fortnite card", "19 dollar card"] },
+          { name: "Boba / Bubble Tea", score: 2, aliases: ["boba", "bubble tea"] },
+          { name: "Matcha Latte", score: 2, aliases: ["matcha", "iced matcha"] },
+          { name: "Erewhon Smoothie", score: 2, aliases: ["hailey bieber smoothie", "erewhon"] },
+          { name: "Raising Cane's Box Combo", score: 2, aliases: ["raising canes", "canes sauce"] },
+          { name: "Chick-fil-A Sauce", score: 2, aliases: ["chick fil a"] },
+          { name: "Little Caesars Crazy Puffs", score: 2, aliases: ["crazy puffs"] },
+          { name: "McDonald's Travis Scott Meal", score: 2, aliases: ["travis scott burger", "cactus jack meal"] },
+          { name: "Fidget Spinner", score: 2, aliases: [] },
+          { name: "Slime", score: 2, aliases: ["kinetic sand"] },
+          { name: "Owalla Water Bottle", score: 2, aliases: ["owala"] },
+          { name: "Crocs / Lightning McQueen Crocs", score: 2, aliases: ["crocs", "mcqueen crocs"] },
+          { name: "Black Air Force 1s", score: 2, aliases: ["black air forces", "af1"] },
+          { name: "Big Red Boots (MSCHF)", score: 2, aliases: ["astro boy boots", "mschf boots"] },
+          { name: "Slurp Juice / Chug Jug", score: 1, aliases: ["slurp juice", "chug jug"] },
+          { name: "Blue Lobster", score: 1, aliases: [] },
+          { name: "One Chip Challenge", score: 1, aliases: ["paqui one chip"] },
+          { name: "Tide Pods", score: 1, aliases: ["tide pod"] },
+          { name: "Bussin Bus / Cheese", score: 1, aliases: [] },
+          { name: "Gogurt", score: 1, aliases: [] },
+          { name: "Lunchables", score: 1, aliases: [] },
+          { name: "Fruit Roll-Up Ice Cream", score: 1, aliases: ["fruit roll up"] },
+          { name: "Chopsticks", score: 1, aliases: [] },
+          { name: "AirPods Max", score: 1, aliases: ["airpods"] },
+          { name: "Apple Vision Pro", score: 1, aliases: ["vision pro"] },
+          { name: "Cybertruck", score: 1, aliases: ["tesla cybertruck"] },
+          { name: "iPad Kid iPad", score: 1, aliases: ["ipad"] },
+          { name: "Ring Light", score: 1, aliases: [] },
+          { name: "Vape / Elf Bar", score: 1, aliases: ["elf bar", "geek bar", "vape"] },
+          { name: "Zyn", score: 1, aliases: ["zyns", "upper decky"] },
+          { name: "Monster Energy (White Monster)", score: 1, aliases: ["white monster", "monster energy"] },
+          { name: "Celsius", score: 1, aliases: [] },
+          { name: "Baby Oil", score: 1, aliases: [] }
+        ]
+      },
+      {
+        id: 6,
+        category: "LOOKSMAXXING & NICHE SUBCULTURES",
+        title: "Name a Looksmaxxing, Gym, or Niche Forum Brain Rot Term",
+        subtitle: "Name 3 terms from looksmaxxing, clavicular/PSL culture, or hyper-specific internet rabbit holes.",
+        answers: [
+          { name: "Mewing", score: 44, aliases: ["mew", "hard mewing", "soft mewing"] },
+          { name: "Looksmaxxing", score: 40, aliases: ["looksmax", "looksmaxing"] },
+          { name: "Mogging", score: 36, aliases: ["mog", "mogged", "frame mog", "height mog"] },
+          { name: "Gigachad", score: 31, aliases: ["chad", "ernest khalimov"] },
+          { name: "Sigma Male", score: 28, aliases: ["sigma", "patrick bateman"] },
+          { name: "Rizz", score: 25, aliases: ["rizzler"] },
+          { name: "Alpha Male", score: 22, aliases: ["alpha"] },
+          { name: "Canthal Tilt", score: 19, aliases: ["negative canthal tilt", "positive canthal tilt"] },
+          { name: "Hunter Eyes", score: 17, aliases: ["prey eyes"] },
+          { name: "Bone Smashing", score: 15, aliases: ["bonesmashing"] },
+          { name: "Jelqing", score: 13, aliases: ["jelq"] },
+          { name: "Gymmaxxing", score: 12, aliases: ["gymmax", "gymcel"] },
+          { name: "Heightmaxxing", score: 11, aliases: ["heightmax"] },
+          { name: "Jawline", score: 10, aliases: ["chiseled jawline", "gonial angle"] },
+          { name: "Mouth Breathing", score: 9, aliases: ["mouth breather", "mouth taping"] },
+          { name: "Mewing Streak", score: 8, aliases: ["bye bye mewing"] },
+          { name: "Incel", score: 8, aliases: ["volcel", "fakecel", "truecel"] },
+          { name: "Blackpill / Redpill", score: 7, aliases: ["blackpill", "redpill", "bluepill", "whitepill"] },
+          { name: "Sub5", score: 6, aliases: ["sub 5", "subhuman"] },
+          { name: "Chadlite", score: 6, aliases: ["chad lite"] },
+          { name: "Normie", score: 6, aliases: ["htn", "mtn", "ltn"] },
+          { name: "Stacy / Becky", score: 5, aliases: ["stacy", "becky"] },
+          { name: "PSL God", score: 5, aliases: ["psl", "jordan barrett", "chico lachowski", "francisco lachowski"] },
+          { name: "Jestermaxxing", score: 4, aliases: ["jestermax", "jestermaxing"] },
+          { name: "Softmaxxing", score: 4, aliases: ["softmax", "hardmaxxing", "hardmax"] },
+          { name: "Starvemaxxing", score: 4, aliases: ["starvemax", "cut"] },
+          { name: "Sunmaxxing", score: 3, aliases: ["sunmax"] },
+          { name: "Sleepmaxxing", score: 3, aliases: ["sleepmax"] },
+          { name: "Moneymaxxing", score: 3, aliases: ["moneymax"] },
+          { name: "Statusmaxxing", score: 3, aliases: ["statusmax"] },
+          { name: "Cortisol Spike", score: 3, aliases: ["cortisol", "lower cortisol"] },
+          { name: "Testosterone", score: 3, aliases: ["high t", "low t", "raw milk", "raw liver"] },
+          { name: "Tren Twins / Tren", score: 3, aliases: ["tren", "trenbolone", "natty", "fake natty"] },
+          { name: "Bulking / Cutting", score: 2, aliases: ["bulk", "dirty bulk", "winter bulk"] },
+          { name: "Crest Whitestrips", score: 2, aliases: ["whitening strips"] },
+          { name: "Minoxidil", score: 2, aliases: ["finasteride", "hairmaxxing"] },
+          { name: "Retinol / Tretinoin", score: 2, aliases: ["tretinoin", "skinmaxxing", "gua sha"] },
+          { name: "Chewing Falim Gum", score: 2, aliases: ["falim gum", "mastic gum", "jawliner"] },
+          { name: "Masseter Muscles", score: 2, aliases: ["masseters"] },
+          { name: "Hollow Cheeks", score: 2, aliases: ["buccal fat"] },
+          { name: "Zygos (Zygomatic Arch)", score: 2, aliases: ["zygos", "cheekbones"] },
+          { name: "Brow Ridge", score: 2, aliases: ["supraorbital"] },
+          { name: "Midface Ratio", score: 2, aliases: ["compact midface"] },
+          { name: "Philtrum", score: 1, aliases: ["short philtrum"] },
+          { name: "IPD (Interpupillary Distance)", score: 1, aliases: ["ipd", "esr"] },
+          { name: "fWHR", score: 1, aliases: ["facial width to height ratio"] },
+          { name: "Dimorphism", score: 1, aliases: ["sexual dimorphism"] },
+          { name: "Phenotype", score: 1, aliases: ["pheno"] },
+          { name: "Ape Index", score: 1, aliases: [] },
+          { name: "Clavicle / Frame", score: 1, aliases: ["frame", "clavicles", "clavicular"] },
+          { name: "Wristcel", score: 1, aliases: ["framecel"] },
+          { name: "Manlet", score: 1, aliases: ["lanklet"] },
+          { name: "ROPE / It's Over", score: 1, aliases: ["its over", "it's over", "we're so back", "never began"] },
+          { name: "Never Began", score: 1, aliases: [] },
+          { name: "Brutal", score: 1, aliases: ["beyond brutal"] },
+          { name: "Reincarnate", score: 1, aliases: [] },
+          { name: "Roidmaxxing", score: 1, aliases: ["roidmax", "peptides", "bpc 157", "melanotan"] },
+          { name: "Thumb Pulling", score: 1, aliases: ["thumbpulling"] },
+          { name: "Chin Tucking", score: 1, aliases: ["chin tucks", "mckenzie chin tuck"] },
+          { name: "Looksminning", score: 1, aliases: ["looksmin"] }
+        ]
+      },
+      {
+        id: 7,
+        category: "GAMING & ROBLOX ROT",
+        title: "Name a Viral Roblox, Fortnite, or Gaming Brain Rot Meme",
+        subtitle: "Name 3 cursed games, avatars, emotes, or gaming memes fueled by brain rot.",
+        answers: [
+          { name: "Skibidi Toilet Tower Defense", score: 43, aliases: ["toilet tower defense", "skibidi roblox"] },
+          { name: "Dress to Impress (DTI)", score: 40, aliases: ["dress to impress", "dti", "lana lore"] },
+          { name: "Among Us", score: 37, aliases: ["amogus", "impostor", "vent"] },
+          { name: "Subway Surfers", score: 34, aliases: ["subway surfers gameplay", "sludge content"] },
+          { name: "Fortnite Griddy", score: 31, aliases: ["griddy", "hit the griddy", "fortnite"] },
+          { name: "Five Nights at Freddy's (FNAF)", score: 28, aliases: ["fnaf", "freddy fazbear", "bite of 87"] },
+          { name: "Minecraft Parkour", score: 25, aliases: ["minecraft", "reddit story minecraft"] },
+          { name: "Garten of Banban", score: 22, aliases: ["banban", "jumbo josh"] },
+          { name: "Poppy Playtime", score: 20, aliases: ["huggy wuggy", "catnap", "smiling critters"] },
+          { name: "Roblox Oof Sound", score: 18, aliases: ["oof", "roblox oof"] },
+          { name: "Brookhaven RP", score: 16, aliases: ["brookhaven"] },
+          { name: "Blox Fruits", score: 15, aliases: [] },
+          { name: "Adopt Me", score: 14, aliases: [] },
+          { name: "Roblox Man Face", score: 13, aliases: ["man face", "roblox face"] },
+          { name: "Gegagedigedagedago Chicken Nugget", score: 12, aliases: ["roblox nugget", "chicken nugget face", "gedagedigedagedago"] },
+          { name: "Grow a Garden", score: 11, aliases: ["roblox grow a garden"] },
+          { name: "Steal a Brainrot", score: 10, aliases: ["roblox steal a brainrot"] },
+          { name: "Doors (Roblox)", score: 9, aliases: ["roblox doors", "seek", "figure"] },
+          { name: "Rainbow Friends", score: 8, aliases: ["blue rainbow friends"] },
+          { name: "Pet Simulator 99", score: 7, aliases: ["pet sim", "pet simulator x"] },
+          { name: "Chug Jug With You", score: 7, aliases: ["number one victory royale", "tomato town"] },
+          { name: "19 Dollar Fortnite Card", score: 6, aliases: ["who wants it"] },
+          { name: "Default Dance", score: 6, aliases: ["fortnite default dance"] },
+          { name: "Take the L", score: 5, aliases: [] },
+          { name: "Tilted Towers", score: 5, aliases: ["where we dropping boys"] },
+          { name: "Peter Griffin in Fortnite", score: 5, aliases: ["peter griffin fortnite"] },
+          { name: "Renegade Raider", score: 4, aliases: ["wenegade waider"] },
+          { name: "Brawl Stars", score: 4, aliases: ["edgar brawl stars", "el primo"] },
+          { name: "Clash Royale (Heheheha)", score: 4, aliases: ["clash royale", "heheheha", "hog rider", "mega knight"] },
+          { name: "Geometry Dash (Fire in the Hole)", score: 4, aliases: ["fire in the hole", "lobotomy dash", "geometry dash"] },
+          { name: "Lethal Company", score: 3, aliases: ["yippee bug", "loot bug"] },
+          { name: "Content Warning", score: 3, aliases: [] },
+          { name: "Buckshot Roulette", score: 3, aliases: [] },
+          { name: "Baldi's Basics", score: 3, aliases: ["baldi"] },
+          { name: "Hello Neighbor", score: 3, aliases: [] },
+          { name: "Slender Man", score: 2, aliases: ["slenderman", "collect my pages"] },
+          { name: "Herobrine", score: 2, aliases: [] },
+          { name: "Creeper Aw Man", score: 2, aliases: ["revenge captainsparklez"] },
+          { name: "Steve (I Am Steve)", score: 2, aliases: ["i am steve", "chicken jockey", "flint and steel"] },
+          { name: "Chicken Jockey", score: 2, aliases: ["minecraft movie chicken jockey"] },
+          { name: "Flint and Steel", score: 2, aliases: ["the nether"] },
+          { name: "Roblox Bacon Hair", score: 2, aliases: ["bacon hair", "noob"] },
+          { name: "Slender / Copy and Paste Avatar", score: 2, aliases: ["roblox slender"] },
+          { name: "headless / Korblox", score: 2, aliases: ["korblox", "headless horseman"] },
+          { name: "Murder Mystery 2 (MM2)", score: 2, aliases: ["mm2", "murder mystery 2"] },
+          { name: "Natural Disaster Survival", score: 1, aliases: [] },
+          { name: "Work at a Pizza Place", score: 1, aliases: [] },
+          { name: "Tower of Hell", score: 1, aliases: [] },
+          { name: "Piggy", score: 1, aliases: [] },
+          { name: "Sol's RNG", score: 1, aliases: ["sols rng"] },
+          { name: "Fisch", score: 1, aliases: ["roblox fisch"] },
+          { name: "Dead Rails", score: 1, aliases: ["roblox dead rails"] },
+          { name: "99 Nights in the Forest", score: 1, aliases: [] },
+          { name: "Rizz Party Tycoon", score: 1, aliases: [] },
+          { name: "Grimace Shake Obby", score: 1, aliases: [] },
+          { name: "GTA 6 Before...", score: 1, aliases: ["we got before gta 6", "gta 6"] },
+          { name: "Elden Ring Let Me Solo Her", score: 1, aliases: ["let me solo her"] },
+          { name: "Leeroy Jenkins", score: 1, aliases: [] },
+          { name: "360 No Scope", score: 1, aliases: ["mlg", "360 noscope"] },
+          { name: "Press F to Pay Respects", score: 1, aliases: ["press f"] }
+        ]
+      },
+      {
+        id: 8,
+        category: "CATCHPHRASES & COPPASTA",
+        title: "Name an Iconic Brain Rot Catchphrase, Quote, or Copypasta",
+        subtitle: "Name 3 viral quotes, TikTok comments, or absurd phrases burned into internet memory.",
+        answers: [
+          { name: "What the Sigma", score: 44, aliases: ["erm what the sigma"] },
+          { name: "Only in Ohio", score: 40, aliases: ["cant even in ohio"] },
+          { name: "Let Him Cook", score: 36, aliases: ["who let him cook"] },
+          { name: "Never Back Down Never What", score: 33, aliases: ["never give up"] },
+          { name: "English or Spanish", score: 30, aliases: ["whoever moves first"] },
+          { name: "Hawk Tuah (Spit on That Thang)", score: 27, aliases: ["hawk tuah", "spit on that thang"] },
+          { name: "We Bring the Boom", score: 24, aliases: ["five big booms", "boom"] },
+          { name: "What's Up Brother", score: 22, aliases: ["whats up brother", "tuesday tuesday"] },
+          { name: "Brother Eugh", score: 20, aliases: ["brother euw", "whats that brother"] },
+          { name: "Bombastic Side Eye", score: 18, aliases: ["criminal offensive side eye"] },
+          { name: "Ice Cream So Good", score: 17, aliases: ["gang gang", "yes yes yes"] },
+          { name: "Just Put the Fries in the Bag", score: 15, aliases: ["put the fries in the bag"] },
+          { name: "We Got ___ Before GTA 6", score: 14, aliases: ["before gta 6"] },
+          { name: "Is He Stupid?", score: 13, aliases: ["are they stupid", "batman arkham"] },
+          { name: "Am I Cooked?", score: 12, aliases: ["chat am i cooked", "we are cooked"] },
+          { name: "Chat Is This Real?", score: 11, aliases: ["chat is this real"] },
+          { name: "Bro Thinks He's Him", score: 10, aliases: ["im him", "he thinks hes him"] },
+          { name: "Very Demure, Very Mindful", score: 9, aliases: ["very demure", "very mindful"] },
+          { name: "It's Giving...", score: 9, aliases: ["its giving"] },
+          { name: "Hold Up, Let Him Cook", score: 8, aliases: [] },
+          { name: "No Cap For Real For Real", score: 8, aliases: ["fr fr", "ong", "on god"] },
+          { name: "I'm Just a Chill Guy", score: 7, aliases: ["chill guy"] },
+          { name: "Two Steps Ahead", score: 7, aliases: ["i am always two steps ahead"] },
+          { name: "From the Screen to the Ring", score: 6, aliases: ["to the pen to the king"] },
+          { name: "Chicken Jockey", score: 6, aliases: [] },
+          { name: "I Am Steve", score: 6, aliases: [] },
+          { name: "Bro Visited His Friend", score: 5, aliases: ["visited his friend"] },
+          { name: "Ayo Chill the F Out Yo", score: 5, aliases: ["eye of rah"] },
+          { name: "Eye of Rah", score: 5, aliases: ["bought a property in egypt"] },
+          { name: "Bought a Property in Egypt", score: 5, aliases: ["property in egypt", "what they do for you is they give you the property"] },
+          { name: "Chopped Chin", score: 4, aliases: [] },
+          { name: "Those Who Know 💀", score: 4, aliases: ["those who know"] },
+          { name: "Still Water + Adrenaline + Noradrenaline", score: 4, aliases: ["noradrenaline", "adrenaline"] },
+          { name: "Balkan Rage + German Stare", score: 3, aliases: [] },
+          { name: "My Name Is Edwin, I Made the Mimic", score: 3, aliases: ["it was difficult to put the pieces together"] },
+          { name: "O Cholera Czy To Freddy Fazbear", score: 3, aliases: ["o cholera"] },
+          { name: "Quirked Up White Boy", score: 3, aliases: ["goated with the sauce", "busting it down sexual style"] },
+          { name: "Goated With the Sauce", score: 3, aliases: [] },
+          { name: "Sir This Is a Wendy's", score: 2, aliases: ["this is a wendys"] },
+          { name: "Weird Flex But OK", score: 2, aliases: ["weird flex"] },
+          { name: "OK Boomer", score: 2, aliases: [] },
+          { name: "And I Oop—", score: 2, aliases: ["and i oop", "sksksk"] },
+          { name: "Look at All Those Chickens", score: 2, aliases: [] },
+          { name: "Road Work Ahead? Uh Yeah I Sure Hope It Does", score: 2, aliases: ["road work ahead"] },
+          { name: "Fre Sh A Voca Do", score: 2, aliases: ["fresh avocado"] },
+          { name: "It Is Wednesday My Dudes", score: 2, aliases: ["wednesday my dudes"] },
+          { name: "What Are Those", score: 2, aliases: [] },
+          { name: "21 (What's 9 + 10)", score: 2, aliases: ["9 + 10", "21"] },
+          { name: "Damn Daniel", score: 2, aliases: ["back at it again with the white vans"] },
+          { name: "Do You Know Da Wae", score: 2, aliases: ["ugandan knuckles", "do you know the way"] },
+          { name: "Number 15: Burger King Foot Lettuce", score: 1, aliases: ["burger king foot lettuce", "number 15"] },
+          { name: "The FitnessGram Pacer Test", score: 1, aliases: ["fitnessgram pacer test", "pacer test"] },
+          { name: "According to All Known Laws of Aviation", score: 1, aliases: ["bee movie script"] },
+          { name: "Crazy? I Was Crazy Once", score: 1, aliases: ["rubber room with rats", "crazy i was crazy once"] },
+          { name: "I'm Over Here Stroking My...", score: 1, aliases: [] },
+          { name: "A Man Has Fallen Into the River in Lego City", score: 1, aliases: ["lego city river", "hey!"] },
+          { name: "Connection Terminated", score: 1, aliases: ["im sorry to interrupt you elizabeth"] },
+          { name: "Despite Making Up Only 13%...", score: 1, aliases: [] },
+          { name: "Wake Up Mr. West", score: 1, aliases: [] },
+          { name: "Submissive and Breedable", score: 1, aliases: [] },
+          { name: "Gaslight Gatekeep Girlboss", score: 1, aliases: [] },
+          { name: "Live Laugh Love", score: 1, aliases: [] },
+          { name: "No Thoughts Head Empty", score: 1, aliases: [] }
+        ]
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * GAME STATE & STORAGE MANAGEMENT
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'rot_daily_save_v2';
+
+    let state = {
+      currentPromptIndex: 0,
+      isDailyMode: true,
+      guesses: [], // { input: string, matchedEntry: object|null, score: number, isValid: boolean, aiVerified?: boolean, aiReason?: string }
+      isVerifyingAI: false,
+      isRoundComplete: false,
+      soundEnabled: true,
+      sortMode: 'rarest', // 'rarest' | 'obvious'
+      stats: {
+        played: 0,
+        streak: 0,
+        lastDailyDate: null,
+        bestScore: null,
+        gemsFound: 0
+      },
+      dailySavedState: null
+    };
+
+    function getTodayDateString() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getDailyPromptIndex() {
+      const epochDays = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
+      return Math.abs(epochDays) % PROMPTS.length;
+    }
+
+    function loadSavedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.soundEnabled === 'boolean') state.soundEnabled = parsed.soundEnabled;
+        if (parsed.stats) state.stats = { ...state.stats, ...parsed.stats };
+        if (parsed.dailySavedState) state.dailySavedState = parsed.dailySavedState;
+      } catch (err) {
+        // Ignore storage errors in sandboxed iframes
+      }
+    }
+
+    function saveGameData() {
+      try {
+        if (state.isDailyMode) {
+          state.dailySavedState = {
+            date: getTodayDateString(),
+            promptIndex: state.currentPromptIndex,
+            guesses: state.guesses,
+            isRoundComplete: state.isRoundComplete
+          };
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          soundEnabled: state.soundEnabled,
+          stats: state.stats,
+          dailySavedState: state.dailySavedState
+        }));
+      } catch (err) {
+        // Ignore storage errors in sandboxed iframes
+      }
+    }
+
+    /**
+     * ============================================================================
+     * TONE.JS TACTILE SOUND EFFECTS
+     * ============================================================================
+     */
+    function playSound(type) {
+      if (!state.soundEnabled || typeof Tone === 'undefined') return;
+      try {
+        if (Tone.context.state !== 'running') {
+          Tone.start();
+        }
+        const synth = new Tone.Synth({
+          oscillator: { type: 'triangle' },
+          envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 }
+        }).toDestination();
+        synth.volume.value = -10;
+
+        const now = Tone.now();
+        if (type === 'gem') {
+          synth.triggerAttackRelease('C6', '16n', now);
+          synth.triggerAttackRelease('E6', '16n', now + 0.07);
+          synth.triggerAttackRelease('G6', '8n', now + 0.14);
+        } else if (type === 'rare') {
+          synth.triggerAttackRelease('A5', '16n', now);
+          synth.triggerAttackRelease('E6', '8n', now + 0.08);
+        } else if (type === 'common') {
+          synth.triggerAttackRelease('E5', '16n', now);
+        } else if (type === 'normie') {
+          synth.triggerAttackRelease('C4', '8n', now);
+        } else if (type === 'invalid') {
+          synth.triggerAttackRelease('G2', '8n', now);
+          synth.triggerAttackRelease('F#2', '8n', now + 0.12);
+        } else if (type === 'win') {
+          synth.triggerAttackRelease('G5', '16n', now);
+          synth.triggerAttackRelease('B5', '16n', now + 0.08);
+          synth.triggerAttackRelease('D6', '8n', now + 0.16);
+        }
+      } catch (err) {
+        // Fail silently if audio context is blocked
+      }
+    }
+
+    /**
+     * ============================================================================
+     * GEMINI AI LORE JUDGE (VERIFIES UNLISTED NICHE BRAIN ROT ANSWERS)
+     * Automatically routes to your hosted `/api/judge` backend on a live site,
+     * and falls back cleanly in preview/local environments.
+     * ============================================================================
+     */
+    async function verifyAnswerWithAI(userInput, prompt, previousGuesses) {
+      const existingList = prompt.answers.slice(0, 25).map(a => a.name).join(", ");
+      const priorUserList = previousGuesses.map(g => g.matchedEntry ? g.matchedEntry.name : g.input).join(", ");
+
+      // 1. Try your deployed serverless endpoint (/api/judge) first
+      try {
+        const proxyResponse = await fetch('/api/judge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userInput,
+            category: prompt.category,
+            title: prompt.title,
+            existingExamples: existingList,
+            priorGuesses: priorUserList
+          })
+        });
+
+        if (proxyResponse.ok) {
+          return await proxyResponse.json();
+        }
+      } catch (proxyErr) {
+        // Not running on a server with /api/judge yet; fall through to direct preview fallback
+      }
+
+      // 2. Fallback for local preview sandbox
+      const apiKey = ""; // Injected automatically inside preview sandbox
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemPrompt = `You are the "AI Lore Judge" for ROT DAILY, a reverse-scored trivia game about internet memes, TikTok/Reels brain rot, Gen Alpha slang, streamers, and internet subcultures.
+Your job is to determine if the player's submitted answer is a REAL, legitimate, recognizable meme/slang/lore item that genuinely fits the given trivia prompt, even though it was too niche for our local database.
+
+Rules:
+1. Be fair but strict against made-up gibberish, random everyday words that aren't memes, or off-topic answers.
+2. If the answer is essentially the exact same meme/person/term already listed in "Already Guessed by Player", mark isValid: false and isDuplicate: true.
+3. If it IS a real, valid internet meme/brain rot item that fits the prompt, assign an obscurity score from 1 to 4 (1 = ultra-obscure deep cut lore, 2 = very niche meme, 3 = moderately niche, 4 = recognizable subculture meme).
+4. Provide a snappy, entertaining 1-sentence explanation or brain-rot roast (max 95 characters).`;
+
+      const userQuery = `Prompt Category: ${prompt.category}
+Prompt Question: "${prompt.title}"
+Examples in database: ${existingList}
+Already Guessed by Player: ${priorUserList || "None"}
+
+Player's Submitted Answer: "${userInput}"
+
+Evaluate whether "${userInput}" legitimately fits the prompt.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              isValid: { type: "BOOLEAN" },
+              isDuplicate: { type: "BOOLEAN" },
+              canonicalName: { type: "STRING" },
+              obscurityScore: { type: "INTEGER" },
+              reason: { type: "STRING" }
+            },
+            required: ["isValid", "isDuplicate", "canonicalName", "obscurityScore", "reason"]
+          }
+        }
+      };
+
+      const delays = [1000, 2000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (attempt < delays.length) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error("Empty AI response");
+
+          const parsed = JSON.parse(rawText);
+          const clampedScore = Math.max(1, Math.min(4, Number(parsed.obscurityScore) || 2));
+
+          return {
+            isValid: Boolean(parsed.isValid) && !Boolean(parsed.isDuplicate),
+            isDuplicate: Boolean(parsed.isDuplicate),
+            canonicalName: (parsed.canonicalName || userInput).trim(),
+            score: clampedScore,
+            reason: (parsed.reason || (parsed.isValid ? "Verified deep-cut internet lore." : "Not recognized in brain rot archives.")).trim()
+          };
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          } else {
+            return {
+              isValid: false,
+              isDuplicate: false,
+              canonicalName: userInput,
+              score: 100,
+              reason: "Not found in database (AI Judge offline)."
+            };
+          }
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * FUZZY MATCHING & SCORING ENGINE
+     * ============================================================================
+     */
+    function normalizeString(str) {
+      return str
+        .toLowerCase()
+        .replace(/['’"“”!?.,:;()\-_/]/g, ' ')
+        .replace(/\b(the|a|an)\b/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    // Levenshtein distance for minor spelling tolerance
+    function levenshtein(a, b) {
+      if (a.length === 0) return b.length;
+      if (b.length === 0) return a.length;
+      const matrix = Array.from({ length: b.length + 1 }, (_, i) => [i]);
+      for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+      for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+          const cost = b.charAt(i - 1) === a.charAt(j - 1) ? 0 : 1;
+          matrix[i][j] = Math.min(
+            matrix[i - 1][j] + 1,
+            matrix[i][j - 1] + 1,
+            matrix[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return matrix[b.length][a.length];
+    }
+
+    function findMatchingAnswer(userInput, prompt) {
+      const cleanInput = normalizeString(userInput);
+      if (!cleanInput) return null;
+
+      // 1. Exact canonical or alias match
+      for (const entry of prompt.answers) {
+        const candidates = [entry.name, ...(entry.aliases || [])];
+        for (const cand of candidates) {
+          if (normalizeString(cand) === cleanInput) {
+            return entry;
+          }
+        }
+      }
+
+      // 2. Fuzzy match (tolerates 1-2 character typos on words >= 5 chars)
+      let bestMatch = null;
+      let bestDistance = Infinity;
+
+      for (const entry of prompt.answers) {
+        const candidates = [entry.name, ...(entry.aliases || [])];
+        for (const cand of candidates) {
+          const cleanCand = normalizeString(cand);
+          if (cleanCand.length < 5 || cleanInput.length < 4) continue;
+
+          const dist = levenshtein(cleanInput, cleanCand);
+          const maxAllowed = cleanCand.length >= 10 ? 2 : 1;
+
+          if (dist <= maxAllowed && dist < bestDistance) {
+            bestDistance = dist;
+            bestMatch = entry;
+          }
+        }
+      }
+
+      return bestMatch;
+    }
+
+    function getRarityMeta(score, isValid, aiVerified = false) {
+      if (!isValid) {
+        return {
+          emoji: '🟥',
+          label: 'INVALID / NOT FOUND',
+          badgeClass: 'bg-crimsonRot/20 text-crimsonRot border-crimsonRot/40',
+          cardBorder: 'border-crimsonRot/50 bg-rose-950/20',
+          scoreColor: 'text-crimsonRot',
+          sound: 'invalid'
+        };
+      }
+      if (aiVerified) {
+        return {
+          emoji: '🤖',
+          label: 'AI VERIFIED DEEP CUT',
+          badgeClass: 'bg-cyanRot/20 text-cyanRot border-cyanRot/40',
+          cardBorder: 'border-cyanRot/60 mythic-shimmer',
+          scoreColor: 'text-cyanRot',
+          sound: 'gem'
+        };
+      }
+      if (score <= 3) {
+        return {
+          emoji: '💎',
+          label: 'MYTHIC DEEP CUT',
+          badgeClass: 'bg-sky-400/20 text-sky-300 border-sky-400/40',
+          cardBorder: 'border-sky-400/60 mythic-shimmer',
+          scoreColor: 'text-sky-300',
+          sound: 'gem'
+        };
+      }
+      if (score <= 10) {
+        return {
+          emoji: '🟢',
+          label: 'RARE LORE',
+          badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+          cardBorder: 'border-emerald-500/50 bg-emerald-950/15',
+          scoreColor: 'text-emerald-400',
+          sound: 'rare'
+        };
+      }
+      if (score <= 25) {
+        return {
+          emoji: '🟡',
+          label: 'COMMON PICK',
+          badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+          cardBorder: 'border-amber-500/40 bg-amber-950/10',
+          scoreColor: 'text-amber-400',
+          sound: 'common'
+        };
+      }
+      return {
+        emoji: '🔴',
+        label: 'NORMIE TRAP',
+        badgeClass: 'bg-crimsonRot/20 text-rose-300 border-crimsonRot/40',
+        cardBorder: 'border-crimsonRot/40 bg-rose-950/10',
+        scoreColor: 'text-crimsonRot',
+        sound: 'normie'
+      };
+    }
+
+    function getRankInfo(totalScore) {
+      if (totalScore <= 12) {
+        return {
+          title: "👁️ TERMINALLY ONLINE ORACLE",
+          desc: "Unfathomable depth of internet rot. You haven't touched grass since 2019.",
+          style: "bg-sky-400/20 text-sky-300 border-sky-400/40"
+        };
+      }
+      if (totalScore <= 35) {
+        return {
+          title: "🧠 CHRONIC FYP SCROLLER",
+          desc: "Impressive algorithmic awareness. You easily dodged the mainstream traps.",
+          style: "bg-limeRot/20 text-limeRot border-limeRot/40"
+        };
+      }
+      if (totalScore <= 75) {
+        return {
+          title: "📱 CASUAL NORMIE",
+          desc: "You know the surface-level memes, though you fell into a few obvious traps.",
+          style: "bg-amber-500/20 text-amber-300 border-amber-500/40"
+        };
+      }
+      if (totalScore <= 130) {
+        return {
+          title: "👴 UNC STATUS DETECTED",
+          desc: "You either picked obvious normie answers or missed the database completely.",
+          style: "bg-orange-500/20 text-orange-300 border-orange-500/40"
+        };
+      }
+      return {
+        title: "🌱 GRASS-TOUCHING CIVILIAN",
+        desc: "Congratulations on having a healthy life outside the internet. Terrible score though.",
+        style: "bg-rose-500/20 text-rose-300 border-rose-500/40"
+      };
+    }
+
+    /**
+     * ============================================================================
+     * UI RENDERING & INTERACTIONS
+     * ============================================================================
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgColors = {
+        info: 'bg-panel border-borderDark text-white',
+        error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+        success: 'bg-limeRot text-void border-lime-300 font-bold'
+      };
+      toast.className = `px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold animate-pop-in ${bgColors[type] || bgColors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2400);
+    }
+
+    function renderPromptHeader() {
+      const prompt = PROMPTS[state.currentPromptIndex];
+      document.getElementById('prompt-number').textContent = `#${String(prompt.id).padStart(3, '0')}`;
+      document.getElementById('prompt-category').textContent = prompt.category;
+      document.getElementById('prompt-title').textContent = prompt.title;
+      document.getElementById('prompt-subtitle').textContent = prompt.subtitle;
+      document.getElementById('valid-count-badge').textContent = `${prompt.answers.length} valid answers`;
+
+      const modeBadge = document.getElementById('mode-badge');
+      if (state.isDailyMode) {
+        modeBadge.textContent = `DAILY • ${getTodayDateString()}`;
+        modeBadge.className = 'text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-limeRot/15 text-limeRot border border-limeRot/30';
+      } else {
+        modeBadge.textContent = 'ARCHIVE PRACTICE';
+        modeBadge.className = 'text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-violetRot/20 text-violetRot border border-violetRot/40';
+      }
+    }
+
+    function renderSlots() {
+      const totalScore = state.guesses.reduce((sum, g) => sum + g.score, 0);
+      document.getElementById('live-score').textContent = totalScore;
+
+      for (let i = 0; i < 3; i++) {
+        const slotEl = document.getElementById(`slot-${i}`);
+        const guess = state.guesses[i];
+
+        if (!guess) {
+          const isCurrent = i === state.guesses.length && !state.isRoundComplete;
+          if (isCurrent && state.isVerifyingAI) {
+            slotEl.className = 'rounded-2xl bg-panel border border-cyanRot/60 ai-verifying-glow p-4 transition-all duration-300 flex items-center justify-between min-h-[72px]';
+            slotEl.innerHTML = `
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-xl bg-cyanRot/20 border border-cyanRot/40 flex items-center justify-center text-base animate-spin">🤖</span>
+                <div>
+                  <div class="font-bold text-cyanRot text-sm">AI Lore Judge verifying...</div>
+                  <div class="text-xs text-zinc-400">Checking internet archives for niche validity</div>
+                </div>
+              </div>
+              <span class="font-mono text-xs text-cyanRot font-bold animate-pulse">SCANNING</span>
+            `;
+          } else {
+            slotEl.className = `rounded-2xl bg-surface border ${isCurrent ? 'border-limeRot/50 shadow-md shadow-limeRot/5' : 'border-borderDark'} p-4 transition-all duration-300 flex items-center justify-between min-h-[72px]`;
+            slotEl.innerHTML = `
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg ${isCurrent ? 'bg-limeRot text-void' : 'bg-panel text-zinc-400 border border-borderDark'} flex items-center justify-center font-mono text-xs font-extrabold">${i + 1}</span>
+                <span class="text-sm ${isCurrent ? 'text-zinc-300 font-semibold' : 'text-zinc-500 font-medium'}">${isCurrent ? 'Your turn — enter guess #' + (i + 1) : 'Awaiting answer...'}</span>
+              </div>
+              <span class="font-mono text-xs text-zinc-600">— PTS</span>
+            `;
+          }
+        } else {
+          const meta = getRarityMeta(guess.score, guess.isValid, Boolean(guess.aiVerified));
+          slotEl.className = `rounded-2xl border ${meta.cardBorder} p-4 transition-all duration-300 flex items-center justify-between min-h-[72px] animate-pop-in`;
+          const subNote = guess.aiReason
+            ? `<span class="text-[11px] text-zinc-300 truncate">${escapeHtml(guess.aiReason)}</span>`
+            : (guess.isValid && normalizeString(guess.input) !== normalizeString(guess.matchedEntry.name)
+              ? `<span class="text-[11px] text-zinc-400 truncate">Matched "${escapeHtml(guess.input)}"</span>`
+              : '');
+
+          slotEl.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0 pr-2">
+              <span class="w-8 h-8 shrink-0 rounded-xl bg-void/70 border border-white/10 flex items-center justify-center text-base">${meta.emoji}</span>
+              <div class="min-w-0">
+                <div class="font-bold text-white text-sm sm:text-base truncate">
+                  ${guess.isValid ? escapeHtml(guess.matchedEntry.name) : escapeHtml(guess.input)}
+                </div>
+                <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                  <span class="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded border ${meta.badgeClass}">
+                    ${meta.label}
+                  </span>
+                  ${subNote}
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-mono text-xl sm:text-2xl font-black ${meta.scoreColor}">
+                +${guess.score}
+              </div>
+              <div class="text-[10px] font-mono text-zinc-400 uppercase">
+                ${guess.isValid ? (guess.aiVerified ? 'AI NICHE' : `${guess.score}% picked`) : 'PENALTY'}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // Update input counter
+      const nextNum = Math.min(state.guesses.length + 1, 3);
+      document.getElementById('guess-counter').textContent = `${nextNum} / 3`;
+    }
+
+    function buildShareText() {
+      const prompt = PROMPTS[state.currentPromptIndex];
+      const totalScore = state.guesses.reduce((sum, g) => sum + g.score, 0);
+      const rank = getRankInfo(totalScore);
+      const headerTag = state.isDailyMode ? `Daily ${getTodayDateString()}` : `Prompt #${String(prompt.id).padStart(3, '0')}`;
+
+      const gridLine = state.guesses.map(g => {
+        const meta = getRarityMeta(g.score, g.isValid, Boolean(g.aiVerified));
+        return `${meta.emoji} ${g.score}${g.isValid ? '%' : ''}`;
+      }).join(' | ');
+
+      return [
+        `🧠 ROT DAILY — ${headerTag}`,
+        `"${prompt.title}"`,
+        gridLine,
+        `Total Score: ${totalScore} pts (Lower is better)`,
+        `Rank: ${rank.title}`
+      ].join('\n');
+    }
+
+    function renderResults() {
+      const inputSection = document.getElementById('input-section');
+      const resultsSection = document.getElementById('results-section');
+
+      if (!state.isRoundComplete) {
+        inputSection.classList.remove('hidden');
+        resultsSection.classList.add('hidden');
+        resultsSection.classList.remove('flex');
+        return;
+      }
+
+      inputSection.classList.add('hidden');
+      resultsSection.classList.remove('hidden');
+      resultsSection.classList.add('flex');
+
+      const totalScore = state.guesses.reduce((sum, g) => sum + g.score, 0);
+      document.getElementById('final-score-value').textContent = totalScore;
+
+      const rank = getRankInfo(totalScore);
+      const rankBadge = document.getElementById('rank-badge');
+      rankBadge.textContent = rank.title;
+      rankBadge.className = `mt-3 inline-block px-4 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm tracking-wide border ${rank.style}`;
+      document.getElementById('rank-description').textContent = rank.desc;
+
+      // Populate Copyable Share Card Box
+      const shareBox = document.getElementById('share-text-box');
+      shareBox.value = buildShareText();
+
+      renderAnswerKey();
+    }
+
+    function renderAnswerKey() {
+      const prompt = PROMPTS[state.currentPromptIndex];
+      const listEl = document.getElementById('answer-key-list');
+      const guessedNames = new Set(
+        state.guesses.filter(g => g.isValid).map(g => g.matchedEntry.name)
+      );
+
+      const sorted = [...prompt.answers].sort((a, b) =>
+        state.sortMode === 'rarest' ? a.score - b.score : b.score - a.score
+      );
+
+      listEl.innerHTML = sorted.map(entry => {
+        const isGuessed = guessedNames.has(entry.name);
+        const meta = getRarityMeta(entry.score, true, false);
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl border ${isGuessed ? 'bg-limeRot/15 border-limeRot/50' : 'bg-panel/80 border-borderDark'} text-xs sm:text-sm">
+            <div class="flex items-center gap-2 min-w-0 pr-2">
+              <span>${meta.emoji}</span>
+              <span class="font-semibold truncate ${isGuessed ? 'text-limeRot' : 'text-zinc-200'}">${entry.name}</span>
+              ${isGuessed ? '<span class="text-[10px] font-mono bg-limeRot text-void font-extrabold px-1.5 rounded">YOU</span>' : ''}
+            </div>
+            <span class="font-mono font-bold shrink-0 ${meta.scoreColor}">${entry.score}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    /**
+     * ============================================================================
+     * GAME FLOW ACTIONS
+     * ============================================================================
+     */
+    function setInputLocked(locked) {
+      const inputEl = document.getElementById('guess-input');
+      const submitBtn = document.getElementById('submit-btn');
+      const forfeitBtn = document.getElementById('btn-give-up');
+      inputEl.disabled = locked;
+      submitBtn.disabled = locked;
+      forfeitBtn.disabled = locked;
+      if (locked) {
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    async function handleGuessSubmit(e) {
+      e.preventDefault();
+      if (state.isRoundComplete || state.isVerifyingAI) return;
+
+      const inputEl = document.getElementById('guess-input');
+      const rawValue = inputEl.value.trim();
+
+      if (!rawValue) {
+        inputEl.classList.add('animate-shake');
+        setTimeout(() => inputEl.classList.remove('animate-shake'), 400);
+        return;
+      }
+
+      const prompt = PROMPTS[state.currentPromptIndex];
+      const matched = findMatchingAnswer(rawValue, prompt);
+
+      // Check for duplicate valid answer or duplicate exact invalid string
+      const isDuplicate = state.guesses.some(g => {
+        if (matched && g.isValid && normalizeString(g.matchedEntry.name) === normalizeString(matched.name)) return true;
+        if (g.isValid && normalizeString(g.matchedEntry.name) === normalizeString(rawValue)) return true;
+        if (!matched && !g.isValid && normalizeString(g.input) === normalizeString(rawValue)) return true;
+        return false;
+      });
+
+      if (isDuplicate) {
+        showToast('Already guessed that! Try another answer.', 'error');
+        inputEl.classList.add('animate-shake');
+        setTimeout(() => inputEl.classList.remove('animate-shake'), 400);
+        return;
+      }
+
+      // Case 1: Found in local curated database
+      if (matched) {
+        const score = matched.score;
+        const meta = getRarityMeta(score, true, false);
+
+        state.guesses.push({
+          input: rawValue,
+          matchedEntry: matched,
+          score,
+          isValid: true,
+          aiVerified: false
+        });
+
+        playSound(meta.sound);
+        inputEl.value = '';
+
+        if (score <= 3) {
+          showToast(`💎 MYTHIC DEEP CUT! Only ${score}% guessed "${matched.name}"!`, 'success');
+        }
+
+        if (state.guesses.length >= 3) {
+          completeRound();
+        } else {
+          saveGameData();
+          renderSlots();
+          inputEl.focus();
+        }
+        return;
+      }
+
+      // Case 2: Not in local DB -> Consult Gemini AI Lore Judge!
+      state.isVerifyingAI = true;
+      setInputLocked(true);
+      renderSlots();
+
+      const aiResult = await verifyAnswerWithAI(rawValue, prompt, state.guesses);
+
+      state.isVerifyingAI = false;
+      setInputLocked(false);
+
+      if (aiResult.isDuplicate) {
+        renderSlots();
+        showToast(aiResult.reason || 'Already guessed that concept!', 'error');
+        inputEl.classList.add('animate-shake');
+        setTimeout(() => inputEl.classList.remove('animate-shake'), 400);
+        inputEl.focus();
+        return;
+      }
+
+      const isValid = aiResult.isValid;
+      const score = isValid ? aiResult.score : 100;
+      const meta = getRarityMeta(score, isValid, isValid);
+
+      state.guesses.push({
+        input: rawValue,
+        matchedEntry: isValid ? { name: aiResult.canonicalName, score } : null,
+        score,
+        isValid,
+        aiVerified: isValid,
+        aiReason: aiResult.reason
+      });
+
+      playSound(meta.sound);
+      inputEl.value = '';
+
+      if (isValid) {
+        showToast(`🤖 AI LORE JUDGE APPROVED! +${score} pt niche cut!`, 'success');
+      } else {
+        showToast(`🟥 AI Judge Rejected: +100 pt penalty`, 'error');
+      }
+
+      if (state.guesses.length >= 3) {
+        completeRound();
+      } else {
+        saveGameData();
+        renderSlots();
+        inputEl.focus();
+      }
+    }
+
+    function handleForfeit() {
+      if (state.isRoundComplete || state.isVerifyingAI) return;
+      while (state.guesses.length < 3) {
+        state.guesses.push({
+          input: '(Forfeited Slot)',
+          matchedEntry: null,
+          score: 100,
+          isValid: false,
+          aiVerified: false
+        });
+      }
+      playSound('invalid');
+      completeRound();
+    }
+
+    function completeRound() {
+      state.isRoundComplete = true;
+      const totalScore = state.guesses.reduce((sum, g) => sum + g.score, 0);
+      const gemsThisRound = state.guesses.filter(g => g.isValid && (g.score <= 3 || g.aiVerified)).length;
+
+      // Update Stats
+      state.stats.played += 1;
+      state.stats.gemsFound += gemsThisRound;
+      if (state.stats.bestScore === null || totalScore < state.stats.bestScore) {
+        state.stats.bestScore = totalScore;
+      }
+
+      if (state.isDailyMode) {
+        const today = getTodayDateString();
+        if (state.stats.lastDailyDate !== today) {
+          state.stats.streak += 1;
+          state.stats.lastDailyDate = today;
+        }
+      }
+
+      saveGameData();
+      renderSlots();
+      renderResults();
+      if (totalScore < 45) {
+        setTimeout(() => playSound('win'), 250);
+      }
+    }
+
+    function loadPrompt(index, asDaily = false) {
+      state.currentPromptIndex = index;
+      state.isDailyMode = asDaily;
+      state.guesses = [];
+      state.isRoundComplete = false;
+
+      // Restore today's progress if switching back to Daily
+      if (asDaily && state.dailySavedState && state.dailySavedState.date === getTodayDateString() && state.dailySavedState.promptIndex === index) {
+        state.guesses = state.dailySavedState.guesses || [];
+        state.isRoundComplete = Boolean(state.dailySavedState.isRoundComplete);
+      }
+
+      renderPromptHeader();
+      renderSlots();
+      renderResults();
+
+      if (!state.isRoundComplete) {
+        const inputEl = document.getElementById('guess-input');
+        inputEl.value = '';
+        inputEl.focus();
+      }
+    }
+
+    function playRandomPrompt() {
+      let nextIdx = Math.floor(Math.random() * PROMPTS.length);
+      if (PROMPTS.length > 1 && nextIdx === state.currentPromptIndex) {
+        nextIdx = (nextIdx + 1) % PROMPTS.length;
+      }
+      loadPrompt(nextIdx, false);
+      showToast(`Loaded Practice Prompt #${String(PROMPTS[nextIdx].id).padStart(3, '0')}`, 'info');
+    }
+
+    function copyViaExecCommand(text) {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.setAttribute('readonly', '');
+      textArea.style.position = 'fixed';
+      textArea.style.top = '0';
+      textArea.style.left = '0';
+      textArea.style.width = '2em';
+      textArea.style.height = '2em';
+      textArea.style.padding = '0';
+      textArea.style.border = 'none';
+      textArea.style.outline = 'none';
+      textArea.style.boxShadow = 'none';
+      textArea.style.background = 'transparent';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      textArea.setSelectionRange(0, text.length);
+
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (err) {
+        copied = false;
+      }
+      document.body.removeChild(textArea);
+      return copied;
+    }
+
+    function highlightShareBoxFallback() {
+      const shareBox = document.getElementById('share-text-box');
+      if (shareBox) {
+        shareBox.focus();
+        shareBox.select();
+        shareBox.setSelectionRange(0, shareBox.value.length);
+      }
+    }
+
+    async function shareScoreGrid() {
+      const shareText = buildShareText();
+      const btnLabel = document.getElementById('btn-share-label');
+
+      let copied = false;
+
+      // Tier 1: Modern Clipboard API
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(shareText);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      // Tier 2: Legacy execCommand('copy') fallback for sandboxed iframes
+      if (!copied) {
+        copied = copyViaExecCommand(shareText);
+      }
+
+      // Tier 3: Direct selection inside the visible share box
+      if (copied) {
+        showToast('Copied to clipboard!', 'success');
+        if (btnLabel) {
+          btnLabel.textContent = 'COPIED!';
+          setTimeout(() => { btnLabel.textContent = 'COPY SCORE GRID'; }, 2000);
+        }
+      } else {
+        highlightShareBoxFallback();
+        showToast('Text selected — press Ctrl+C / Cmd+C to copy!', 'info');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * MODAL CONTROLLERS & INITIALIZATION
+     * ============================================================================
+     */
+    function openModal(modalId) {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.remove('hidden');
+      ['modal-help', 'modal-archive', 'modal-stats'].forEach(id => {
+        const el = document.getElementById(id);
+        if (id === modalId) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      if (modalId === 'modal-archive') renderArchiveList();
+      if (modalId === 'modal-stats') renderStatsModal();
+    }
+
+    function closeAllModals() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    function renderArchiveList() {
+      const dailyIdx = getDailyPromptIndex();
+      const container = document.getElementById('archive-list');
+      container.innerHTML = PROMPTS.map((p, idx) => {
+        const isToday = idx === dailyIdx;
+        const isActive = idx === state.currentPromptIndex;
+        return `
+          <button
+            onclick="selectPromptFromArchive(${idx}, ${isToday})"
+            class="w-full text-left p-3.5 rounded-xl border ${isActive ? 'bg-limeRot/10 border-limeRot/50' : 'bg-panel hover:bg-zinc-800 border-borderDark'} transition flex items-center justify-between gap-3 cursor-pointer"
+          >
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xs font-bold text-zinc-400">#${String(p.id).padStart(3, '0')}</span>
+                <span class="text-[11px] font-bold uppercase text-violetRot">${p.category}</span>
+                ${isToday ? '<span class="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-limeRot text-void">TODAY\'S DAILY</span>' : ''}
+              </div>
+              <div class="font-bold text-sm text-white mt-1">${p.title}</div>
+            </div>
+            <span class="text-xs font-mono text-zinc-400 shrink-0">${p.answers.length} ans →</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectPromptFromArchive = function(idx, isToday) {
+      loadPrompt(idx, isToday);
+      closeAllModals();
+    };
+
+    function renderStatsModal() {
+      document.getElementById('stat-played').textContent = state.stats.played;
+      document.getElementById('stat-streak').textContent = state.stats.streak;
+      document.getElementById('stat-best').textContent = state.stats.bestScore !== null ? state.stats.bestScore : '—';
+      document.getElementById('stat-gems').textContent = state.stats.gemsFound;
+    }
+
+    function updateSoundIcon() {
+      const onIcon = document.getElementById('icon-sound-on');
+      const offIcon = document.getElementById('icon-sound-off');
+      if (state.soundEnabled) {
+        onIcon.classList.remove('hidden');
+        offIcon.classList.add('hidden');
+      } else {
+        onIcon.classList.add('hidden');
+        offIcon.classList.remove('hidden');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedData();
+      updateSoundIcon();
+
+      const dailyIdx = getDailyPromptIndex();
+      loadPrompt(dailyIdx, true);
+
+      // Event Listeners
+      document.getElementById('guess-form').addEventListener('submit', handleGuessSubmit);
+      document.getElementById('btn-give-up').addEventListener('click', handleForfeit);
+      document.getElementById('btn-share').addEventListener('click', shareScoreGrid);
+      document.getElementById('btn-select-copy').addEventListener('click', () => {
+        highlightShareBoxFallback();
+        const copied = copyViaExecCommand(buildShareText());
+        showToast(copied ? 'Copied to clipboard!' : 'Text highlighted — press Ctrl+C / Cmd+C!', copied ? 'success' : 'info');
+      });
+      document.getElementById('btn-next-prompt').addEventListener('click', playRandomPrompt);
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        updateSoundIcon();
+        saveGameData();
+        showToast(state.soundEnabled ? 'Sound effects ON' : 'Sound effects MUTED', 'info');
+      });
+
+      document.getElementById('btn-help').addEventListener('click', () => openModal('modal-help'));
+      document.getElementById('btn-archive').addEventListener('click', () => openModal('modal-archive'));
+      document.getElementById('btn-stats').addEventListener('click', () => openModal('modal-stats'));
+
+      document.querySelectorAll('.modal-close').forEach(btn => {
+        btn.addEventListener('click', closeAllModals);
+      });
+
+      document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-backdrop') closeAllModals();
+      });
+
+      // Answer Key Sort Toggles
+      document.getElementById('sort-rarest').addEventListener('click', () => {
+        state.sortMode = 'rarest';
+        document.getElementById('sort-rarest').className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-limeRot text-void transition';
+        document.getElementById('sort-obvious').className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-panel text-zinc-400 hover:text-white border border-borderDark transition';
+        renderAnswerKey();
+      });
+
+      document.getElementById('sort-obvious').addEventListener('click', () => {
+        state.sortMode = 'obvious';
+        document.getElementById('sort-obvious').className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-limeRot text-void transition';
+        document.getElementById('sort-rarest').className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-panel text-zinc-400 hover:text-white border border-borderDark transition';
+        renderAnswerKey();
+      });
+    });
+  </script>
+</body>
+</html>
