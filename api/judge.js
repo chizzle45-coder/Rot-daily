@@ -51,7 +51,7 @@ Evaluate whether "${userInput.slice(0, 60)}" legitimately fits the prompt.`;
           systemInstruction: { parts: [{ text: systemPrompt }] },
           generationConfig: {
             responseMimeType: 'application/json',
-            thinkingConfig: { thinkingBudget: 0 },
+            thinkingConfig: { thinkingLevel: 'minimal' },
             responseSchema: {
               type: 'OBJECT',
               properties: {
