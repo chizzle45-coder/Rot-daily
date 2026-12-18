@@ -1,40 +1,32 @@
 export default async function handler(req, res) {
-  // Only allow POST requests from your game frontend
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { userInput, category, title, existingExamples, priorGuesses } = req.body || {};
-
-  if (!userInput || typeof userInput !== 'string') {
-    return res.status(400).json({ error: 'Missing userInput' });
-  }
-
-  // Read the secret API key from Vercel's Environment Variables
+  const { userInput, category, title, existingExamples } = req.body || {};
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({
+
+  if (!apiKey || !userInput) {
+    return res.status(200).json({
       isValid: false,
       isDuplicate: false,
-      canonicalName: userInput,
-      score: 100,
-      reason: 'Server configuration error: missing GEMINI_API_KEY.'
+      canonicalName: userInput || '',
+      score: 0,
+      reason: 'Missing API key or input.'
     });
   }
 
-  const systemPrompt = `You are the "AI Lore Judge" for ROT DAILY, a reverse-scored trivia game about internet memes, TikTok/Reels brain rot, Gen Alpha slang, streamers, and internet subcultures.
+  const systemPrompt = `You are the "AI Lore Judge" for ROT DAILY, a high-score trivia game about internet memes, TikTok/Reels brain rot, Gen Alpha slang, streamers, and internet subcultures.
 Your job is to determine if the player's submitted answer is a REAL, legitimate, recognizable meme/slang/lore item that genuinely fits the given trivia prompt, even though it was too niche for our local database.
 
 Rules:
 1. Be fair but strict against made-up gibberish, random everyday words that aren't memes, or off-topic answers.
-2. If the answer is essentially the exact same meme/person/term already listed in "Already Guessed by Player", mark isValid: false and isDuplicate: true.
-3. If it IS a real, valid internet meme/brain rot item that fits the prompt, assign an obscurityScore from 1 to 4 (1 = ultra-obscure deep cut lore, 2 = very niche meme, 3 = moderately niche, 4 = recognizable subculture meme).
-4. Provide a snappy, entertaining 1-sentence explanation or brain-rot roast (max 95 characters).`;
+2. If it IS a real, valid internet meme/brain rot item that fits the prompt, assign an obscurityScore from 1 to 4 (1 = ultra-obscure deep cut lore -> 100 pts, 2 = very niche meme -> 99 pts, 3 = moderately niche -> 98 pts, 4 = recognizable subculture meme -> 97 pts).
+3. Provide a snappy, entertaining 1-sentence explanation or brain-rot roast (max 95 characters).`;
 
   const userQuery = `Prompt Category: ${category}
 Prompt Question: "${title}"
 Examples in database: ${existingExamples}
-Already Guessed by Player: ${priorGuesses || 'None'}
 
 Player's Submitted Answer: "${userInput.slice(0, 60)}"
 
@@ -50,8 +42,8 @@ Evaluate whether "${userInput.slice(0, 60)}" legitimately fits the prompt.`;
           contents: [{ parts: [{ text: userQuery }] }],
           systemInstruction: { parts: [{ text: systemPrompt }] },
           generationConfig: {
-            responseMimeType: 'application/json',
             thinkingConfig: { thinkingLevel: 'minimal' },
+            responseMimeType: 'application/json',
             responseSchema: {
               type: 'OBJECT',
               properties: {
@@ -82,13 +74,13 @@ Evaluate whether "${userInput.slice(0, 60)}" legitimately fits the prompt.`;
     const parsed = JSON.parse(rawText);
     const isDuplicate = Boolean(parsed.isDuplicate);
     const isValid = Boolean(parsed.isValid) && !isDuplicate;
-    const clampedScore = Math.max(1, Math.min(4, Number(parsed.obscurityScore) || 2));
+    const clampedRank = Math.max(1, Math.min(4, Number(parsed.obscurityScore) || 2));
 
     return res.status(200).json({
       isValid,
       isDuplicate,
       canonicalName: (parsed.canonicalName || userInput).trim(),
-      score: isValid ? clampedScore : 100,
+      score: isValid ? (101 - clampedRank) : 0,
       reason: (parsed.reason || (isValid ? 'Verified deep-cut internet lore.' : 'Not recognized in brain rot archives.')).trim()
     });
   } catch (error) {
@@ -97,7 +89,7 @@ Evaluate whether "${userInput.slice(0, 60)}" legitimately fits the prompt.`;
       isValid: false,
       isDuplicate: false,
       canonicalName: userInput,
-      score: 100,
+      score: 0,
       reason: 'Not found in database (AI Judge temporarily unavailable).'
     });
   }
