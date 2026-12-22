@@ -169,6 +169,18 @@
       box-shadow: 0 0 24px rgba(251, 191, 36, 0.25);
     }
 
+    /* Wojak Rank Evolution Transition Animation */
+    @keyframes wojakMorph {
+      0% { transform: scale(1) rotate(0deg); filter: blur(0px) brightness(1); opacity: 1; }
+      35% { transform: scale(0.55) rotate(-14deg); filter: blur(6px) brightness(2.1); opacity: 0.25; }
+      65% { transform: scale(1.18) rotate(8deg); filter: blur(1px) brightness(1.3); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); filter: blur(0px) brightness(1); opacity: 1; }
+    }
+
+    .animate-wojak-morph {
+      animation: wojakMorph 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     /* Custom Scrollbar for Answer Key */
     ::-webkit-scrollbar {
       width: 6px;
@@ -275,8 +287,39 @@
     </div>
   </header>
 
+  <!-- Live Side-Panel Wojak Evolution Tracker (Pinned on right side on desktop) -->
+  <aside id="side-wojak-panel" class="hidden xl:flex fixed right-5 top-1/2 -translate-y-1/2 z-20 flex-col items-center w-48 p-4 rounded-2xl bg-void/80 backdrop-blur-md border border-borderDark shadow-2xl transition-all duration-700">
+    <div class="text-[10px] font-mono font-bold uppercase tracking-widest text-zinc-400 mb-2">
+      Live Brain Rot Tier
+    </div>
+    <div id="side-wojak-frame" class="w-32 h-32 rounded-2xl bg-white border-4 border-zinc-800 shadow-xl overflow-hidden flex items-center justify-center transition-all duration-500">
+      <!-- Populated dynamically with current rank Wojak -->
+    </div>
+    <div id="side-wojak-title" class="mt-3 text-center text-xs font-extrabold tracking-wide px-2.5 py-1 rounded-lg border bg-rose-500/20 text-rose-300 border-rose-500/40">
+      🌱 CIVILIAN
+    </div>
+    <div class="mt-2 text-[10px] font-mono text-zinc-400 text-center">
+      IQ Dropping: <span id="side-wojak-iq" class="font-bold text-limeRot">110</span>
+    </div>
+  </aside>
+
   <!-- Main Game Container -->
   <main id="game-main" class="flex-1 w-full max-w-2xl mx-auto px-4 py-6 flex flex-col gap-5">
+
+    <!-- Compact Mobile Wojak Indicator (Shown on smaller screens where side panel hides) -->
+    <div id="mobile-wojak-bar" class="flex xl:hidden items-center justify-between gap-3 rounded-2xl bg-void/75 backdrop-blur-md border border-borderDark px-3.5 py-2.5 shadow-lg">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="mobile-wojak-frame" class="w-12 h-12 shrink-0 rounded-xl bg-white border-2 border-zinc-700 overflow-hidden flex items-center justify-center"></div>
+        <div class="min-w-0">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Live Wojak</div>
+          <div id="mobile-wojak-title" class="text-xs font-extrabold text-white truncate">🌱 GRASS-TOUCHING CIVILIAN</div>
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <div class="text-[10px] font-mono text-zinc-400">EST. IQ</div>
+        <div id="mobile-wojak-iq" class="font-mono text-sm font-black text-limeRot">110</div>
+      </div>
+    </div>
 
     <!-- Live Iceberg Depth Meter HUD -->
     <section id="iceberg-hud" class="rounded-2xl bg-void/70 backdrop-blur-md border border-sky-400/25 px-4 py-3 shadow-lg transition-all duration-700">
@@ -995,6 +1038,57 @@
      * ============================================================================
      */
     let synth = null;
+    let currentWojakKey = null;
+
+    function getEstimatedIQ(totalScore) {
+      // Smoothly drops from 115 IQ down to 12 IQ as you become more terminally online
+      return Math.max(12, Math.round(115 - (totalScore / 300) * 103));
+    }
+
+    function updateSideWojak(totalScore, animateIfChanged = true) {
+      const rank = getRankInfo(totalScore);
+      const iq = getEstimatedIQ(totalScore);
+      const changed = currentWojakKey !== null && currentWojakKey !== rank.key;
+      currentWojakKey = rank.key;
+
+      const sideFrame = document.getElementById('side-wojak-frame');
+      const sideTitle = document.getElementById('side-wojak-title');
+      const sideIq = document.getElementById('side-wojak-iq');
+      const mobileFrame = document.getElementById('mobile-wojak-frame');
+      const mobileTitle = document.getElementById('mobile-wojak-title');
+      const mobileIq = document.getElementById('mobile-wojak-iq');
+
+      if (sideFrame) {
+        if (changed && animateIfChanged) {
+          sideFrame.classList.remove('animate-wojak-morph');
+          void sideFrame.offsetWidth;
+          sideFrame.classList.add('animate-wojak-morph');
+          setTimeout(() => renderRankPortrait(sideFrame, rank.key, rank.title), 220);
+        } else if (!sideFrame.hasChildNodes() || changed) {
+          renderRankPortrait(sideFrame, rank.key, rank.title);
+        }
+      }
+
+      if (mobileFrame) {
+        if (changed && animateIfChanged) {
+          mobileFrame.classList.remove('animate-wojak-morph');
+          void mobileFrame.offsetWidth;
+          mobileFrame.classList.add('animate-wojak-morph');
+          setTimeout(() => renderRankPortrait(mobileFrame, rank.key, rank.title), 220);
+        } else if (!mobileFrame.hasChildNodes() || changed) {
+          renderRankPortrait(mobileFrame, rank.key, rank.title);
+        }
+      }
+
+      if (sideTitle) {
+        sideTitle.textContent = rank.title;
+        sideTitle.className = `mt-3 text-center text-[11px] font-extrabold tracking-wide px-2.5 py-1 rounded-lg border ${rank.style}`;
+      }
+      if (mobileTitle) mobileTitle.textContent = rank.title;
+      if (sideIq) sideIq.textContent = iq;
+      if (mobileIq) mobileIq.textContent = iq;
+    }
+
     function playSound(type) {
       if (!state.soundEnabled || typeof Tone === 'undefined') return;
       try {
@@ -1563,6 +1657,7 @@
       const totalScore = state.guesses.reduce((sum, g) => sum + g.score, 0);
       document.getElementById('live-score').textContent = totalScore;
       updateIcebergDescent(totalScore, triggerDive);
+      updateSideWojak(totalScore, triggerDive);
 
       const slotsContainer = document.getElementById('slots-container');
       let anySlotVisible = false;
