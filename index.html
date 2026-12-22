@@ -1333,6 +1333,7 @@
      * ============================================================================
      * FUZZY MATCHING & HIGH-SCORE ENGINE (100 - POPULARITY%)
      * ============================================================================
+     */
     function calculatePointsFromPopularity(popularity, oneInMillion = false) {
       if (oneInMillion) return 100;
       return Math.max(1, Math.min(99, 100 - popularity));
@@ -1389,6 +1390,15 @@
 
           const dist = levenshtein(cleanInput, cleanCand);
           const maxAllowed = cleanCand.length >= 10 ? 2 : 1;
+          if (dist <= maxAllowed && dist < bestDistance) {
+            bestDistance = dist;
+            bestMatch = entry;
+          }
+        }
+      }
+
+      return bestMatch;
+    }
 
     function getRarityMeta(popularity, isValid, aiVerified = false, oneInMillion = false) {
       if (!isValid) {
